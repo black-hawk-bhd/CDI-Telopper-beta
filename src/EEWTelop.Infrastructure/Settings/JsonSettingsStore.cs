@@ -236,7 +236,7 @@ public sealed class JsonSettingsStore : ISettingsStore
             (!Uri.TryCreate(settings.Provider.DmdataApiBaseUrl, UriKind.Absolute, out Uri? dmdataApi) ||
              dmdataApi.Scheme != Uri.UriSchemeHttps))
         {
-            throw new InvalidDataException("The DMDATA.JP provider settings are invalid.");
+            throw new InvalidDataException("The Project DM-D.S.S provider settings are invalid.");
         }
         if (!IsSecureWebSocket(settings.Provider.WolfxEewWebSocketUrl) ||
             !IsSecureWebSocket(settings.Provider.WolfxQuakeWebSocketUrl))
@@ -254,6 +254,7 @@ public sealed class JsonSettingsStore : ISettingsStore
             // A user who opted into the sandbox should explicitly start live reception.
             AutoConnectOnStartup = settings.Provider.AutoConnectOnStartup &&
                 settings.Provider.Mode != ProviderMode.Sandbox,
+            DmdataOAuthClientId = DmdataOAuthDefaults.ResolveClientId(settings.Provider.DmdataOAuthClientId),
             DmdataReceiveEewWarnings = routing.Eew == ReceptionProvider.Dmdata,
             DmdataReceiveEarthquakeTelegrams =
                 routing.Quake == ReceptionProvider.Dmdata ||

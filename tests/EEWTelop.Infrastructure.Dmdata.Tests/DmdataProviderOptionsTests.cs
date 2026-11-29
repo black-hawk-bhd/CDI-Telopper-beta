@@ -35,7 +35,8 @@ public sealed class DmdataProviderOptionsTests
     [DataRow(null)]
     [DataRow("")]
     [DataRow(" \t ")]
-    public void LegacyEmptyOAuthClientIdFallsBackToEmbeddedClient(string? clientId)
+    [DataRow("  CId.uzdSVBCQXiQ0uNIyB5sPXhHxXV0P34wSqbZpImi5SemD  ")]
+    public void EmptyOrPreviousOAuthClientIdResolvesToCurrentEmbeddedClient(string? clientId)
     {
         ProviderSettings settings = AppSettings.CreateDefault().Provider with
         {

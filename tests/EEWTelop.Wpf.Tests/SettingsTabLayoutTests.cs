@@ -31,7 +31,7 @@ public sealed class SettingsTabLayoutTests
 
         Dictionary<string, string[]> groups = new()
         {
-            ["受信"] = ["受信元", "DMDATA.JP 契約情報", "互換設定"],
+            ["受信"] = ["受信元", "Project DM-D.S.S 契約情報", "互換設定"],
             ["フィルター"] = ["表示フィルター"],
             ["表示"] = ["ページと文字", "本番情報の繰り返し表示"],
             ["出力"] = ["デスクトップ表示", "キャンバス", "字幕と一緒に送出する画像", "OBS Local View", "CDI External API v1", "訓練・リハーサル専用API", "OBS WebSocket 自動登録"],

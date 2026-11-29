@@ -299,7 +299,8 @@ public sealed class SourceComparisonService : ISourceComparisonService
             Compare("バッジ", left.BadgeFingerprint, right.BadgeFingerprint, pairDifferences);
             Compare("本文", left.BodyFingerprint, right.BodyFingerprint, pairDifferences);
             Compare("音声種別", left.AudioCue, right.AudioCue, pairDifferences);
-            differences.AddRange(pairDifferences.Select(value => $"{left.Provider} ↔ {right.Provider}: {value}"));
+            string pair = $"{ProviderDisplayNames.FromId(left.Provider)} ↔ {ProviderDisplayNames.FromId(right.Provider)}";
+            differences.AddRange(pairDifferences.Select(value => $"{pair}: {value}"));
         }
         return new SourceComparisonResult(
             key,

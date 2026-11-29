@@ -136,7 +136,7 @@ public sealed class OperationalSelfCheckService(
                 case ReceptionProvider.Dmdata:
                     if (provider.DmdataAuthenticationMode == DmdataAuthenticationMode.OAuthAccessToken)
                     {
-                        Add("dmdata OAuth認証設定", SelfCheckStatus.Warning,
+                        Add($"{ProviderDisplayNames.Dmdata} OAuth認証設定", SelfCheckStatus.Warning,
                             DmdataOAuthDefaults.ResolveClientId(provider.DmdataOAuthClientId) == DmdataOAuthDefaults.ClientId
                                 ? "CDI共通OAuthクライアント使用（認可状態・必要権限は受信接続で確認）"
                                 : "独自OAuthクライアント使用（認可状態・必要権限は受信接続で確認）");
@@ -149,7 +149,7 @@ public sealed class OperationalSelfCheckService(
                         !string.IsNullOrWhiteSpace(variable) &&
                         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variable));
                     bool configured = encrypted || legacyEnvironment;
-                    Add("dmdata認証設定", configured ? SelfCheckStatus.Passed : SelfCheckStatus.Failed,
+                    Add($"{ProviderDisplayNames.Dmdata}の認証設定", configured ? SelfCheckStatus.Passed : SelfCheckStatus.Failed,
                         encrypted ? "DPAPI暗号化済み認証情報あり" :
                         legacyEnvironment ? $"旧環境変数 {variable} に設定あり（次回保存時に移行）" :
                         "認証情報未設定");

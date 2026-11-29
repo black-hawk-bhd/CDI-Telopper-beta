@@ -81,7 +81,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
             if (Volatile.Read(ref _readerActive) != 0)
             {
                 throw new InvalidOperationException(
-                    "The DMDATA.JP provider cannot be changed while reception is active.");
+                    "The Project DM-D.S.S provider cannot be changed while reception is active.");
             }
 
             _options = updated;
@@ -94,7 +94,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (Interlocked.Exchange(ref _readerActive, 1) != 0)
         {
-            throw new InvalidOperationException("Only one DMDATA.JP reader is allowed.");
+            throw new InvalidOperationException("Only one Project DM-D.S.S reader is allowed.");
         }
 
         using var stop = new CancellationTokenSource();
@@ -121,7 +121,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
 
                 IReadOnlyList<string> errors = options.Validate();
                 if (options.AuthenticationMode == DmdataAuthenticationMode.OAuthAccessToken && _oauthService is null)
-                    errors = [.. errors, "DMDATA OAuth認証サービスを利用できません。"];
+                    errors = [.. errors, "Project DM-D.S.S OAuth認証サービスを利用できません。"];
                 if (errors.Count > 0)
                 {
                     Transition(ProviderConnectionState.Faulted, string.Join(" ", errors));
@@ -130,7 +130,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
 
                 Transition(
                     retry == 0 ? ProviderConnectionState.Connecting : ProviderConnectionState.Reconnecting,
-                    "DMDATA.JP raw XML");
+                    "Project DM-D.S.S raw XML");
                 IDmdataCredentialProvider credentialProvider = options.AuthenticationMode == DmdataAuthenticationMode.OAuthAccessToken &&
                     _oauthService is not null
                     ? new OAuthDmdataCredentialProvider(_oauthService, options.OAuthClientId, options.OAuthScopes)
@@ -188,7 +188,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
                             await LogAsync(
                                 AppLogLevel.Error,
                                 "DmdataCredentialMissing",
-                                "DMDATA.JP credential configuration is incomplete.",
+                                "Project DM-D.S.S credential configuration is incomplete.",
                                 exception,
                                 runToken).ConfigureAwait(false);
                             break;
@@ -198,7 +198,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
                             await LogAsync(
                                 AppLogLevel.Error,
                                 "DmdataReceptionFailed",
-                                "DMDATA.JP raw XML reception failed; reconnecting.",
+                                "Project DM-D.S.S raw XML reception failed; reconnecting.",
                                 exception,
                                 runToken).ConfigureAwait(false);
                             break;
@@ -267,7 +267,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
             using var socket = new ClientWebSocket();
             socket.Options.AddSubProtocol(ticket.Protocol);
             await socket.ConnectAsync(ticket.WebSocketUri, attempt.Token).ConfigureAwait(false);
-            Transition(ProviderConnectionState.Connected, "DMDATA.JP raw XML connected");
+            Transition(ProviderConnectionState.Connected, "Project DM-D.S.S raw XML connected");
 
             while (socket.State == WebSocketState.Open && !attempt.IsCancellationRequested)
             {
@@ -289,7 +289,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
                     await LogAsync(
                         AppLogLevel.Warning,
                         "DmdataFrameRejected",
-                        "A malformed DMDATA.JP WebSocket frame was rejected.",
+                        "A malformed Project DM-D.S.S WebSocket frame was rejected.",
                         exception,
                         runToken).ConfigureAwait(false);
                     continue;
@@ -309,7 +309,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
                     await LogAsync(
                         AppLogLevel.Warning,
                         "DmdataWebSocketError",
-                        frame.Error ?? "DMDATA.JP WebSocket error",
+                        frame.Error ?? "Project DM-D.S.S WebSocket error",
                         null,
                         runToken).ConfigureAwait(false);
                     if (frame.CloseRequested)
@@ -365,7 +365,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
                     await LogAsync(
                         AppLogLevel.Warning,
                         "DmdataSocketCloseFailed",
-                        "DMDATA.JP socket close request failed.",
+                        "Project DM-D.S.S socket close request failed.",
                         exception,
                         CancellationToken.None).ConfigureAwait(false);
                 }
@@ -427,12 +427,12 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
 
             if (result.MessageType != WebSocketMessageType.Text)
             {
-                throw new InvalidDataException("DMDATA.JP sent a non-text WebSocket frame.");
+                throw new InvalidDataException("Project DM-D.S.S sent a non-text WebSocket frame.");
             }
 
             if (payload.Length + result.Count > MaximumFrameBytes)
             {
-                throw new InvalidDataException("DMDATA.JP WebSocket frame exceeded the safety limit.");
+                throw new InvalidDataException("Project DM-D.S.S WebSocket frame exceeded the safety limit.");
             }
 
             payload.Write(buffer, 0, result.Count);
@@ -484,7 +484,7 @@ public sealed class DmdataEventSource : IEventSource, IProviderConfigurableEvent
             (exception.Message.Contains("Request Origin", StringComparison.OrdinalIgnoreCase) ||
              exception.Message.Contains("configured IP", StringComparison.OrdinalIgnoreCase)))
         {
-            return "DMDATA.JPで許可された接続元IPまたはRequest Originと一致しません。" +
+            return "Project DM-D.S.Sで許可された接続元IPまたはRequest Originと一致しません。" +
                    "契約者ページの接続元制限を確認してください。";
         }
 

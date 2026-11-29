@@ -127,7 +127,7 @@ internal sealed record DmdataSocketTicket(
 internal sealed class DmdataApiException : Exception
 {
     public DmdataApiException(int statusCode, string message)
-        : base($"DMDATA.JP API returned {statusCode}: {message}")
+        : base($"Project DM-D.S.S API returned {statusCode}: {message}")
     {
         StatusCode = statusCode;
     }

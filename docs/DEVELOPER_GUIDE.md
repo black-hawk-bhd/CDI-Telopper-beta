@@ -19,7 +19,7 @@
 | `src/EEWTelop.Application` | 正規化後の処理、表示ページ生成、優先度制御、設定モデル |
 | `src/EEWTelop.Infrastructure` | JSON設定、ログ、永続化、診断などの共通実装 |
 | `src/EEWTelop.Infrastructure.P2P` | P2P地震情報APIの通信、JSON検証、正規化、復旧 |
-| `src/EEWTelop.Infrastructure.Dmdata` | DMDATA.JP通信、気象庁XMLの安全な解析、履歴取得 |
+| `src/EEWTelop.Infrastructure.Dmdata` | Project DM-D.S.S通信、気象庁XMLの安全な解析、履歴取得 |
 | `src/EEWTelop.Infrastructure.Axis` | AXIS通信、専用EEW JSON、JMA JSONからXMLへの復元、トークン更新 |
 | `src/EEWTelop.Infrastructure.Wolfx` | WolfxのEEW・地震概要・津波・特別地震情報のWebSocket通信、地震詳細のHTTP取得、JSON正規化 |
 | `src/EEWTelop.Wpf` | アプリ起動、依存関係の構成、操作画面、プレビュー、OBS連携、音声 |
@@ -27,6 +27,10 @@
 | `fixtures` | 公開可能な最小限のテスト入力 |
 
 内部のプロジェクト名と名前空間は、旧版からの継続性のため `EEWTelop.*` のままです。製品名と実行ファイル名は CDI-Telopper です。
+
+## 受信サービスの表記
+
+画面、README、配布ガイド、GitHubのリリース説明では **Project DM-D.S.S** と表記します。正式名称を記載する場合は **Project DM(Disaster Mitigation)-Data Send Service** を使います。接続先URLや設定・通信に用いる識別子には既存の値を使います。
 
 ## 変更箇所を探す最短経路
 

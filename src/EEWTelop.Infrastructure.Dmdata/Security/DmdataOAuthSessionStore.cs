@@ -10,7 +10,7 @@ internal sealed record DmdataOAuthTokens(
     string Scope,
     DateTimeOffset ExpiresAtUtc)
 {
-    public override string ToString() => "DMDATA OAuth session (tokens hidden)";
+    public override string ToString() => "Project DM-D.S.S OAuth session (tokens hidden)";
 }
 
 internal sealed class DmdataOAuthSessionStore(string path)
@@ -38,7 +38,7 @@ internal sealed class DmdataOAuthSessionStore(string path)
         string access = DmdataCredentialProtector.Protect(tokens.AccessToken);
         string refresh = DmdataCredentialProtector.Protect(tokens.RefreshToken);
         if (string.IsNullOrWhiteSpace(access) || string.IsNullOrWhiteSpace(refresh))
-            throw new CryptographicException("DMDATA OAuth認証情報をWindows利用者向けに暗号化できませんでした。");
+            throw new CryptographicException("Project DM-D.S.S OAuth認証情報をWindows利用者向けに暗号化できませんでした。");
         string fullPath = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
         string temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";

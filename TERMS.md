@@ -23,13 +23,13 @@ CDI-Telopperは開発中のベータ版であり、気象庁の公式ソフト�
 
 訓練・試験・過去情報を現在の本番情報として伝えないでください。リハーサルで訓練バナーを隠す機能は、非公開の確認用です。見た目を変えても内部の訓練区分は本番に変わりません。
 
-## 3. DMDATA.JP等の受信サービス
+## 3. Project DM-D.S.S等の受信サービス
 
 受信には、選択した提供元の有効な認証情報・契約・権限が必要な場合があります。OAuthによる許可は受信契約の代わりにはなりません。認証情報を第三者と共有したり、接続数・レート制限を回避したりしないでください。
 
-DMDATA.JPのOAuth認証はbeta.55以降で利用できます。利用者はDMDATA.JPの画面で認可し、CDI-Telopperは許可された範囲でトークンを使用します。不要な認可はCDIの「認可を解除」またはDMDATA.JPの管理画面から取り消してください。[OAuth設定ガイド](docs/dmdata-oauth.md)
+Project DM-D.S.SのOAuth認証はbeta.55以降で利用できます。利用者はProject DM-D.S.Sの画面で認可し、CDI-Telopperは許可された範囲でトークンを使用します。不要な認可はCDIの「認可を解除」またはProject DM-D.S.Sの管理画面から取り消してください。[OAuth設定ガイド](docs/dmdata-oauth.md)
 
-各サービスの条件は提供元の公式サイトで確認してください。参考：[DMDATA.JP利用規約](https://dmdata.jp/terms/)、[気象庁XML公開の利用上の注意](https://xml.kishou.go.jp/xmlpull.html)、[データ出典](docs/data-sources.md)。
+各サービスの条件は提供元の公式サイトで確認してください。参考：[Project DM-D.S.S利用規約](https://dmdata.jp/terms/)、[気象庁XML公開の利用上の注意](https://xml.kishou.go.jp/xmlpull.html)、[データ出典](docs/data-sources.md)。
 
 ## 4. 外部API連携機能の利用条件
 

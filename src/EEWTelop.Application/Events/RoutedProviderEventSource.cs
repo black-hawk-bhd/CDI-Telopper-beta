@@ -366,7 +366,7 @@ public sealed class RoutedProviderEventSource : IEventSource,
     private static string GetProviderName(ReceptionProvider provider) => provider switch
     {
         ReceptionProvider.P2pQuake => "P2P",
-        ReceptionProvider.Dmdata => "DMDATA.JP",
+        ReceptionProvider.Dmdata => ProviderDisplayNames.Dmdata,
         ReceptionProvider.Axis => "AXIS",
         ReceptionProvider.Wolfx => "Wolfx",
         ReceptionProvider.JmaXml => "気象庁XML",

@@ -42,7 +42,7 @@ public sealed partial class ControlWindowViewModel
         _dmdataOAuthOperation = stop;
         _isDmdataOAuthBusy = true;
         DmdataContracts.Invalidate();
-        UpdateDmdataOAuthUi(openBrowser is null ? "認可を解除しています…" : "ブラウザーでDMDATA.JPへの認可を完了してください（5分以内）。");
+        UpdateDmdataOAuthUi(openBrowser is null ? "認可を解除しています…" : $"ブラウザーで{ProviderDisplayNames.Dmdata}への認可を完了してください（5分以内）。");
         try
         {
             if (openBrowser is null)
@@ -80,7 +80,7 @@ public sealed partial class ControlWindowViewModel
             string message = exception is EEWTelop.Infrastructure.Dmdata.Security.DmdataOAuthException
                 ? exception.Message : "OAuth処理を完了できませんでした。接続環境と暗号化保存先を確認してください。";
 #else
-            const string message = "この版ではDMDATA OAuthを利用できません。";
+            const string message = $"この版では{ProviderDisplayNames.Dmdata}のOAuth認証を利用できません。";
 #endif
             UpdateDmdataOAuthUi(message);
         }

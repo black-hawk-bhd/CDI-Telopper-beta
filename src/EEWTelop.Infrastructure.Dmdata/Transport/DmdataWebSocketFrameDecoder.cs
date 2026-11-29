@@ -66,11 +66,11 @@ internal static class DmdataWebSocketFrameDecoder
         {
             return new DmdataDecodedFrame(
                 DmdataFrameKind.Unknown,
-                Error: $"Unsupported DMDATA.JP body format '{format ?? "null"}'.");
+                Error: $"Unsupported Project DM-D.S.S body format '{format ?? "null"}'.");
         }
 
         string body = ReadString(root, "body") ??
-            throw new InvalidDataException("DMDATA.JP data frame did not contain a body.");
+            throw new InvalidDataException("Project DM-D.S.S data frame did not contain a body.");
         string? encoding = ReadString(root, "encoding");
         string? compression = ReadString(root, "compression");
         byte[] encoded = encoding switch
@@ -78,7 +78,7 @@ internal static class DmdataWebSocketFrameDecoder
             "base64" => Convert.FromBase64String(body),
             "utf-8" or null => StrictUtf8.GetBytes(body),
             _ => throw new InvalidDataException(
-                $"Unsupported DMDATA.JP body encoding '{encoding}'."),
+                $"Unsupported Project DM-D.S.S body encoding '{encoding}'."),
         };
         byte[] xmlBytes = compression switch
         {
@@ -86,11 +86,11 @@ internal static class DmdataWebSocketFrameDecoder
             "zip" => ExpandZip(encoded),
             null => encoded,
             _ => throw new InvalidDataException(
-                $"Unsupported DMDATA.JP compression '{compression}'."),
+                $"Unsupported Project DM-D.S.S compression '{compression}'."),
         };
         if (xmlBytes.Length > MaximumExpandedXmlBytes)
         {
-            throw new InvalidDataException("Expanded DMDATA.JP XML exceeded the safety limit.");
+            throw new InvalidDataException("Expanded Project DM-D.S.S XML exceeded the safety limit.");
         }
 
         string xml = StrictUtf8.GetString(xmlBytes);
@@ -123,7 +123,7 @@ internal static class DmdataWebSocketFrameDecoder
 
             if (output.Length + read > MaximumExpandedXmlBytes)
             {
-                throw new InvalidDataException("Expanded DMDATA.JP XML exceeded the safety limit.");
+                throw new InvalidDataException("Expanded Project DM-D.S.S XML exceeded the safety limit.");
             }
 
             output.Write(buffer, 0, read);
@@ -142,13 +142,13 @@ internal static class DmdataWebSocketFrameDecoder
         if (files.Length != 1)
         {
             throw new InvalidDataException(
-                "DMDATA.JP ZIP body must contain exactly one file.");
+                "Project DM-D.S.S ZIP body must contain exactly one file.");
         }
 
         ZipArchiveEntry entry = files[0];
         if (entry.Length > MaximumExpandedXmlBytes)
         {
-            throw new InvalidDataException("Expanded DMDATA.JP XML exceeded the safety limit.");
+            throw new InvalidDataException("Expanded Project DM-D.S.S XML exceeded the safety limit.");
         }
 
         using Stream zipEntry = entry.Open();
@@ -164,7 +164,7 @@ internal static class DmdataWebSocketFrameDecoder
 
             if (output.Length + read > MaximumExpandedXmlBytes)
             {
-                throw new InvalidDataException("Expanded DMDATA.JP XML exceeded the safety limit.");
+                throw new InvalidDataException("Expanded Project DM-D.S.S XML exceeded the safety limit.");
             }
 
             output.Write(buffer, 0, read);

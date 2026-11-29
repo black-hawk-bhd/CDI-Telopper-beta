@@ -5,7 +5,7 @@
 An unauthenticated provider that retrieves XML directly from JMA's public feeds. CDI-Telopper is not an official JMA application.
 
 - Supports the application's existing earthquake, tsunami, weather (including designated-river floods), volcano and Nankai Trough categories. **EEW is excluded.**
-- Select “気象庁XML（60秒巡回・遅延あり）” per category and save. In production, eligible non-EEW categories can also temporarily switch to JMA XML if their selected DMDATA.JP, P2PQuake or AXIS source is faulted or reconnecting for at least 30 seconds and automatic fallback is enabled. Successful reconnection returns reception to the selected source.
+- Select “気象庁XML（60秒巡回・遅延あり）” per category and save. In production, eligible non-EEW categories can also temporarily switch to JMA XML if their selected Project DM-D.S.S, P2PQuake or AXIS source is faulted or reconnecting for at least 30 seconds and automatic fallback is enabled. Successful reconnection returns reception to the selected source.
 - Polling starts are at least 60 seconds apart. Weather uses `extra.xml`. Earthquake, tsunami, volcano and Nankai Trough share `eqvol.xml`. Each required feed is checked once per cycle, regardless of how many categories select it. New telegram bodies require separate requests.
 - Excludes `VPWW53`, `VPWW54` and `VPOA50`. Downloaded URLs are deduplicated within the retained history; failed downloads are retried on a later cycle.
 - Publication can be delayed or interrupted. Pre-connection telegrams are not presented as new alerts, and long outages are not fully backfilled. “Connected” indicates successful polling, not a guarantee of new messages or captions.
@@ -59,7 +59,7 @@ CDI-Telopper retrieves earthquake and tsunami telegrams from this database on re
 
 Consult the provider's conditions before using, recording or redistributing data.
 
-- [DMDATA.JP terms](https://dmdata.jp/terms/)
+- Project DM(Disaster Mitigation)-Data Send Service (Project DM-D.S.S). [Terms](https://dmdata.jp/terms/)
 - [P2PQuake API documentation](https://www.p2pquake.net/develop/json_api_v2/)
 - [AXIS subscriber documentation](https://axis.prioris.jp/docs/stream/subscriber/)
 - [Wolfx Open API documentation](https://wolfx.jp/docs/open-api/)

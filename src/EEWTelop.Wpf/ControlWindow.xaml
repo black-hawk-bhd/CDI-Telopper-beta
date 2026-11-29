@@ -385,7 +385,7 @@
                                                   Visibility="{Binding DataContext.IsExtendedFeaturesEnabled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                         <TextBlock x:Name="SpecialEarthquakeSourceLabel" Grid.Row="5" VerticalAlignment="Center" Margin="0,0,12,0"
                                                    Text="南海トラフ地震の情報&#10;北海道・三陸沖後発地震注意情報"
-                                                   ToolTip="気象庁XMLとWolfxでは両方の受信元を指定します。DMDATA.JPとAXISの北海道・三陸沖後発地震注意情報は「地震情報」で設定します。" />
+                                                   ToolTip="気象庁XMLとWolfxでは両方の受信元を指定します。Project DM-D.S.SとAXISの北海道・三陸沖後発地震注意情報は「地震情報」で設定します。" />
                                         <ComboBox x:Name="NankaiTroughSourceSelector" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Margin="0,3,0,3"
                                                   AutomationProperties.LabeledBy="{Binding ElementName=SpecialEarthquakeSourceLabel}"
                                                   ItemsSource="{Binding Settings.SpecialEarthquakeProviderOptions}"
@@ -400,16 +400,16 @@
                                                TextWrapping="Wrap" Foreground="Orange" Margin="0,8,0,0" />
                                     <TextBlock Text="気象庁XML：手動選択／接続障害時の自動代替・60秒以上の間隔で巡回。緊急地震速報は対象外です。公開の遅延・停止や、長時間の停止中の取りこぼしがあり、即時配信は保証されません。手動接続前の電文は新着表示しません。" TextWrapping="Wrap" Foreground="Orange" Margin="0,8,0,8" />
                                     <CheckBox Content="接続障害時に気象庁XMLへ自動切替（緊急地震速報対象外）" IsChecked="{Binding Settings.JmaXmlAutoFallback}" IsEnabled="{Binding Settings.IsJmaFallbackAvailable}" />
-                                    <TextBlock Text="DMDATA.JP・P2P・AXISの再接続・異常が30秒続いた場合、対応情報を60秒以上の間隔で代替取得します。復旧後は元に戻ります。新着なしだけでは切り替えません。" TextWrapping="Wrap" Foreground="Orange" Margin="0,0,0,8" />
+                                    <TextBlock Text="Project DM-D.S.S・P2P・AXISの再接続・異常が30秒続いた場合、対応情報を60秒以上の間隔で代替取得します。復旧後は元に戻ります。新着なしだけでは切り替えません。" TextWrapping="Wrap" Foreground="Orange" Margin="0,0,0,8" />
                                     <StackPanel Visibility="{Binding Settings.IsP2pProvider, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <TextBlock Text="P2P地震情報 API" FontWeight="Bold" />
                                         <TextBlock Text="P2P地震情報 APIは気象庁が運営する公式APIではありません。気象庁などの公式情報と併用し、提供元の利用条件とレート制限を守って使用してください。"
                                                    Foreground="#FFFFC66D" TextWrapping="Wrap" Margin="0,5,0,0" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding Settings.IsDmdataProvider, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                        <TextBlock Text="DMDATA.JP（契約者向け）" FontWeight="Bold" />
+                                        <TextBlock Text="Project DM-D.S.S（契約者向け）" FontWeight="Bold" />
                                         <TextBlock Margin="0,4,0,8">
-                                            <Hyperlink NavigateUri="{Binding About.DmdataWebsite}" RequestNavigate="OnExternalLinkRequestNavigate">DMDATA.JP 公式サイトを開く</Hyperlink>
+                                            <Hyperlink NavigateUri="{Binding About.DmdataWebsite}" RequestNavigate="OnExternalLinkRequestNavigate">Project DM-D.S.S 公式サイトを開く</Hyperlink>
                                         </TextBlock>
                                         <TextBlock Text="API Base URL" Foreground="{StaticResource MutedBrush}" />
                                         <TextBox Text="{Binding Settings.DmdataApiBaseUrl, UpdateSourceTrigger=PropertyChanged}" />
@@ -424,7 +424,7 @@
                                                      PasswordChanged="OnDmdataCredentialChanged" />
                                         </StackPanel>
                                         <StackPanel Visibility="{Binding Settings.IsDmdataOAuthAuthentication, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                            <TextBlock Text="CDI共通の公開クライアントIDを組み込み済みです。通常はID入力・クライアント登録は不要です。「ブラウザーで認証」から、ご自身のDMDATA.JPアカウントで許可してください。認証・解除は受信を停止してから行います。"
+                                            <TextBlock Text="CDI共通の公開クライアントIDを組み込み済みです。通常はID入力・クライアント登録は不要です。「ブラウザーで認証」から、ご自身のProject DM-D.S.Sアカウントで許可してください。認証・解除は受信を停止してから行います。"
                                                        Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
                                             <WrapPanel>
                                                 <Button Content="ブラウザーで認証" Click="OnDmdataOAuthAuthorize" IsEnabled="{Binding CanManageDmdataOAuth}" />
@@ -443,14 +443,14 @@
                                                 </StackPanel>
                                             </Expander>
                                         </StackPanel>
-                                        <TextBlock Text="緊急地震速報の契約区分（DMDATA.JPを選んだ場合）"
+                                        <TextBlock Text="緊急地震速報の契約区分（Project DM-D.S.Sを選んだ場合）"
                                                    Foreground="{StaticResource MutedBrush}" />
                                         <ComboBox ItemsSource="{Binding Settings.DmdataEewContractTypes}"
                                                   DisplayMemberPath="Label" SelectedValuePath="Value"
                                                   SelectedValue="{Binding Settings.DmdataEewContractType}" />
                                         <TextBlock Text="警報契約はeew.warning/VXSE43、予報契約はeew.forecast/VXSE45を要求します。実際の契約と認可の範囲に合わせてください。"
                                                    Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Text="DMDATA.JPのその他の契約区分と電文型は、上の情報種別ごとの選択から自動設定します。"
+                                        <TextBlock Text="Project DM-D.S.Sのその他の契約区分と電文型は、上の情報種別ごとの選択から自動設定します。"
                                                    Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                         <CheckBox Content="旧体系VPWW53/54を使用（移行検証用）"
                                                   Visibility="{Binding DataContext.IsExtendedFeaturesEnabled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -458,9 +458,9 @@
                                                   Margin="18,0,0,0" />
                                         <CheckBox Content="試験電文を受信"
                                                   IsChecked="{Binding Settings.DmdataIncludeTestTelegrams}" />
-                                        <TextBlock Text="DMDATA.JPに割り当てた情報種別が契約範囲に含まれることを確認してください。認証情報はWindows DPAPI（CurrentUser）で暗号化して保存します。"
+                                        <TextBlock Text="Project DM-D.S.Sに割り当てた情報種別が契約範囲に含まれることを確認してください。認証情報はWindows DPAPI（CurrentUser）で暗号化して保存します。"
                                                    Foreground="#FFFFC66D" TextWrapping="Wrap" Margin="0,5,0,0" />
-                                        <GroupBox Header="DMDATA.JP 契約情報" Margin="0,12,0,0">
+                                        <GroupBox Header="Project DM-D.S.S 契約情報" Margin="0,12,0,0">
                                             <StackPanel Margin="8">
                                                 <WrapPanel>
                                                     <Button Content="契約情報を更新" Command="{Binding DmdataContracts.RefreshCommand}" />
@@ -489,7 +489,7 @@
                                                 <TextBlock Text="表示は取得時点の契約状態・料金で、今月の請求額ではありません。定期巡回や契約変更は行いません。閲覧権限 contract.list が必要です。APIキーは管理画面で権限を追加してください。OAuthの追加認可は受信を停止してから行い、クライアント登録にも contract.list を許可してください。"
                                                            Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
                                                 <TextBlock Margin="0,4,0,0">
-                                                    <Hyperlink NavigateUri="{Binding About.DmdataControlPanel}" RequestNavigate="OnExternalLinkRequestNavigate">DMDATA.JP 管理画面を開く</Hyperlink>
+                                                    <Hyperlink NavigateUri="{Binding About.DmdataControlPanel}" RequestNavigate="OnExternalLinkRequestNavigate">Project DM-D.S.S 管理画面を開く</Hyperlink>
                                                 </TextBlock>
                                             </StackPanel>
                                         </GroupBox>
@@ -501,7 +501,7 @@
                                         <TextBlock Text="チャンネル" Foreground="{StaticResource MutedBrush}" />
                                         <TextBox Text="{Binding Settings.AxisChannel}"
                                                  IsReadOnly="True" IsTabStop="False" />
-                                        <TextBlock Text="AXISを選択した情報だけをAXISから採用します。複数の受信元が選ばれた場合は必要なAPIへ同時接続し、選択外の電文は正規化後に除外します。AXISのeewは専用JSON処理、気象庁電文はDMDATA.JPと共通のXML処理を使用します。"
+                                        <TextBlock Text="AXISを選択した情報だけをAXISから採用します。複数の受信元が選ばれた場合は必要なAPIへ同時接続し、選択外の電文は正規化後に除外します。AXISのeewは専用JSON処理、気象庁電文はProject DM-D.S.Sと共通のXML処理を使用します。"
                                                    Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
                                         <TextBlock Text="アクセストークン（現在のWindows利用者向けに暗号化保存）"
                                                    Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
@@ -596,7 +596,7 @@
                                                        Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
                                             <CheckBox Content="気象庁以外の震度観測点を非表示"
                                                       IsChecked="{Binding Settings.HideNonJmaIntensityStations}"
-                                                      ToolTip="Wolfx・気象庁XML・DMDATA.JP・AXISの各地の詳しい震度で、観測点名の末尾に全角＊がある地点を除きます。初期値はOFFです。" />
+                                                      ToolTip="Wolfx・気象庁XML・Project DM-D.S.S・AXISの各地の詳しい震度で、観測点名の末尾に全角＊がある地点を除きます。初期値はOFFです。" />
                                         </StackPanel>
                                         <CheckBox Content="津波情報" IsChecked="{Binding Settings.FilterTsunami}" />
                                         <CheckBox Content="気象情報"
@@ -1339,7 +1339,7 @@
                                         </Grid.RowDefinitions>
                                         <TextBlock Text="名前" /><TextBox Grid.Column="1" Text="{Binding SelectedLibraryCase.Name}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="1" Text="分類" /><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedLibraryCase.Category}" IsReadOnly="True" />
-                                        <TextBlock Grid.Row="2" Text="提供元" /><TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedLibraryCase.Provider}" IsReadOnly="True" />
+                                        <TextBlock Grid.Row="2" Text="提供元" /><TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedLibraryCase.ProviderDisplayName}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="3" Text="電文種別" /><TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SelectedLibraryCase.TelegramType}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="4" Text="イベントID" /><TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedLibraryCase.EventId}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="5" Text="タグ" /><TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SelectedLibraryCase.TagsText}" IsReadOnly="True" />

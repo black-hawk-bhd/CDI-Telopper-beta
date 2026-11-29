@@ -9,7 +9,7 @@
 | 受信元の分類別ルーティング | `Application/Events/RoutedProviderEventSource.cs`、`ProviderSelectionEventNormalizer.cs`、`ProviderRoutingEventNormalizer.cs` | `Application.Tests/ProviderSelectionRoutingTests.cs` |
 | P2P通信・再接続・REST復旧 | `Infrastructure.P2P/Transport/P2pEventSource.cs`、`Recovery` | `Infrastructure.P2P.Tests/P2pEventSourceTests.cs`、`P2pRestRecoveryClientTests.cs` |
 | P2P JSON正規化 | `Infrastructure.P2P/Normalization/P2pEventNormalizer.cs` | `Infrastructure.P2P.Tests/P2pEventNormalizerTests.cs` |
-| DMDATA.JP接続 | `Infrastructure.Dmdata/Transport/DmdataEventSource.cs`、`DmdataSocketApiClient.cs` | `Infrastructure.Dmdata.Tests/DmdataSocketApiClientTests.cs`、`DmdataWebSocketFrameDecoderTests.cs` |
+| Project DM-D.S.S接続 | `Infrastructure.Dmdata/Transport/DmdataEventSource.cs`、`DmdataSocketApiClient.cs` | `Infrastructure.Dmdata.Tests/DmdataSocketApiClientTests.cs`、`DmdataWebSocketFrameDecoderTests.cs` |
 | 気象庁XML正規化 | `Infrastructure.Dmdata/Normalization/JmaXmlEventNormalizer.cs` | `Infrastructure.Dmdata.Tests/JmaXmlEventNormalizerTests.cs` |
 | AXIS接続・再接続 | `Infrastructure.Axis/Transport/AxisEventSource.cs` | `Infrastructure.Axis.Tests/AxisRecoveryAndPolicyTests.cs` |
 | AXIS形式の復元・正規化 | `Infrastructure.Axis/Normalization/AxisEventNormalizer.cs`と関連Decoder | `Infrastructure.Axis.Tests/AxisEnvelopeDecoderTests.cs` |

@@ -68,7 +68,7 @@ ControlWindowViewModel.SaveSettingsAsync
 ## 秘密情報
 
 - AXISトークン
-- DMDATA.JP認証情報
+- Project DM-D.S.S認証情報
 - OBS WebSocketパスワード
 
 これらは平文ログ、診断ZIP、リポジトリ、配布物へ含めません。保存時の保護と表示時の復号は既存のProtectorを通し、`AppSettings`、画面、ログの間で平文を不用意に複製しないでください。

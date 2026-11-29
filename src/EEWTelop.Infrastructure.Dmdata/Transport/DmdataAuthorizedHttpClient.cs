@@ -24,7 +24,7 @@ internal static class DmdataAuthorizedHttpClient
                 DmdataAuthenticationMode.ApiKey => new AuthenticationHeaderValue("Basic",
                     Convert.ToBase64String(Encoding.UTF8.GetBytes(credential.Secret + ":"))),
                 DmdataAuthenticationMode.OAuthAccessToken => new AuthenticationHeaderValue("Bearer", credential.Secret),
-                _ => throw new InvalidOperationException("Unsupported DMDATA.JP authentication mode."),
+                _ => throw new InvalidOperationException("Unsupported Project DM-D.S.S authentication mode."),
             };
             HttpResponseMessage response = await httpClient.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);

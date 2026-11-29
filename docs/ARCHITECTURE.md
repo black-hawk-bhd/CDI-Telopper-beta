@@ -26,7 +26,7 @@ Domainはほかのプロジェクトへ依存しません。ApplicationはDomain
 ## 実行時の処理経路
 
 ```text
-P2P / DMDATA.JP / AXIS / Wolfx
+P2P / Project DM-D.S.S / AXIS / Wolfx
         │
         ▼
 IEventSource ── RawProviderMessage

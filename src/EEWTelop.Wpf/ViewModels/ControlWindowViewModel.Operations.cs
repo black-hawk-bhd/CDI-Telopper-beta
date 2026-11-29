@@ -609,7 +609,7 @@ public sealed partial class ControlWindowViewModel
         if (!string.IsNullOrWhiteSpace(TestLibrarySearchText))
         {
             string search = TestLibrarySearchText.Trim();
-            cases = cases.Where(item => string.Join(" ", item.Name, item.Category, item.Provider,
+            cases = cases.Where(item => string.Join(" ", item.Name, item.Category, item.Provider, item.ProviderDisplayName,
                 item.TelegramType, item.EventId, item.Description, string.Join(" ", item.Manifest.Tags))
                 .Contains(search, StringComparison.CurrentCultureIgnoreCase));
         }
@@ -665,7 +665,11 @@ public sealed partial class ControlWindowViewModel
     {
         SourceComparisonResult? former = SourceComparisons.FirstOrDefault(item => item.CorrelationKey == result.CorrelationKey);
         if (former is not null) SourceComparisons.Remove(former);
-        SourceComparisons.Insert(0, result);
+        SourceComparisons.Insert(0, result with
+        {
+            ProviderA = ProviderDisplayNames.FromId(result.ProviderA),
+            ProviderB = string.Join(", ", result.ProviderB.Split(", ").Select(ProviderDisplayNames.FromId)),
+        });
         while (SourceComparisons.Count > 1000) SourceComparisons.RemoveAt(SourceComparisons.Count - 1);
     });
 
@@ -810,7 +814,15 @@ public sealed class OperationalTestCaseViewModel : ObservableObject
     public EventKind Kind => TestCaseClassification.GetKind(TelegramType);
     public string Name { get => _name; set { if (SetProperty(ref _name, value)) OnPropertyChanged(nameof(DisplayText)); } }
     public string Category { get => _category; set { if (SetProperty(ref _category, value)) OnPropertyChanged(nameof(DisplayText)); } }
-    public string Provider { get => _provider; set => SetProperty(ref _provider, value); }
+    public string Provider
+    {
+        get => _provider;
+        set
+        {
+            if (SetProperty(ref _provider, value)) OnPropertyChanged(nameof(ProviderDisplayName));
+        }
+    }
+    public string ProviderDisplayName => ProviderDisplayNames.FromId(Provider);
     public string TelegramType { get => _telegramType; set { if (SetProperty(ref _telegramType, value)) OnPropertyChanged(nameof(DisplayText)); } }
     public string EventId { get => _eventId; set => SetProperty(ref _eventId, value); }
     public string TagsText { get => _tagsText; set => SetProperty(ref _tagsText, value); }

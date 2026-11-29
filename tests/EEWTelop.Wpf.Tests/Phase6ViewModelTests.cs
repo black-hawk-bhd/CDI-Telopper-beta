@@ -105,6 +105,8 @@ public sealed partial class Phase6ViewModelTests
         if (BuildFeatures.DmdataProviderEnabled)
         {
             expectedProviders.Add(ReceptionProvider.Dmdata);
+            Assert.AreEqual("Project DM-D.S.S", editor.EewAndQuakeProviderOptions
+                .Single(option => option.Value == ReceptionProvider.Dmdata).Label);
         }
         if (BuildFeatures.AxisProviderEnabled)
         {
@@ -279,6 +281,42 @@ public sealed partial class Phase6ViewModelTests
         Assert.AreEqual(DmdataOAuthDefaults.ClientId, editor.DmdataOAuthClientId);
         editor.DmdataOAuthClientId = string.Empty;
         Assert.AreEqual(DmdataOAuthDefaults.ClientId, editor.ToSettings(legacy).Provider.DmdataOAuthClientId);
+    }
+
+    [TestMethod]
+    public async Task PreviousCommonOAuthSessionPromptsAndUsesTheCurrentClientForAuthorization()
+    {
+        const string previousClientId = "CId.uzdSVBCQXiQ0uNIyB5sPXhHxXV0P34wSqbZpImi5SemD";
+        AppSettings defaults = AppSettings.CreateDefault();
+        ProviderRoutingSettings routing = defaults.Provider.Routing with { Eew = ReceptionProvider.Dmdata };
+        AppSettings settings = defaults with
+        {
+            Provider = defaults.Provider with
+            {
+                Routing = routing,
+                ReceptionProvider = routing.GetCompatibilityProvider(),
+                DmdataAuthenticationMode = DmdataAuthenticationMode.OAuthAccessToken,
+                DmdataOAuthClientId = previousClientId,
+            },
+        };
+        var oauth = new FakeDmdataOAuthService
+        {
+            Session = new DmdataOAuthSessionInfo(previousClientId, "socket.start socket.close eew.get.warning",
+                DateTimeOffset.UnixEpoch),
+        };
+        AppServices services = CreateServices(ProviderConnectionState.Stopped, suppliedSettings: settings,
+            dmdataOAuthService: oauth);
+        await using var viewModel = new ControlWindowViewModel(services, settings,
+            new FakeConfirmationService(), new ImmediateUiDispatcher());
+
+        StringAssert.Contains(viewModel.DmdataOAuthStatusText, "再認証");
+        Assert.AreEqual(DmdataOAuthDefaults.ClientId, viewModel.Settings.DmdataOAuthClientId);
+        bool browserOpened = false;
+        await viewModel.AuthorizeDmdataOAuthAsync(_ => browserOpened = true);
+        Assert.IsTrue(browserOpened);
+        Assert.AreEqual(DmdataOAuthDefaults.ClientId, oauth.ClientId);
+        await viewModel.SaveSettingsAsync();
+        Assert.AreEqual(DmdataOAuthDefaults.ClientId, (await services.SettingsStore.LoadAsync()).Provider.DmdataOAuthClientId);
     }
 
     [TestMethod]
@@ -631,7 +669,7 @@ public sealed partial class Phase6ViewModelTests
 
     private sealed class FakeDmdataOAuthService : IDmdataOAuthService
     {
-        public DmdataOAuthSessionInfo? Session => null;
+        public DmdataOAuthSessionInfo? Session { get; init; }
         public string ClientId { get; private set; } = string.Empty;
         public IReadOnlyList<string> Scopes { get; private set; } = [];
         public bool Revoked { get; private set; }
@@ -1299,7 +1337,7 @@ public sealed partial class Phase6ViewModelTests
         ProviderConnectionRow[] providers =
         [
             new("P2P", "再接続待機中", int.MaxValue),
-            new("DMDATA.JP", "再接続待機中", int.MaxValue),
+            new("Project DM-D.S.S", "再接続待機中", int.MaxValue),
             new("AXIS", "再接続待機中", int.MaxValue),
             new("Wolfx", "再接続待機中", int.MaxValue),
             new("気象庁XML", "再接続待機中", int.MaxValue),
@@ -1726,7 +1764,7 @@ public sealed partial class Phase6ViewModelTests
             new FakeConfirmationService(),
             new ImmediateUiDispatcher());
 
-        StringAssert.Contains(viewModel.ApiModeText, "DMDATA.JP");
+        StringAssert.Contains(viewModel.ApiModeText, "Project DM-D.S.S");
         Assert.DoesNotContain("P2P地震情報", viewModel.ApiModeText);
         await viewModel.DisposeAsync();
     }

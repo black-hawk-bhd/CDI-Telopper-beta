@@ -112,11 +112,13 @@ public sealed class FileRawProviderMessageArchive : IRawProviderMessageArchive, 
         int byteCount = Encoding.UTF8.GetByteCount(payload);
         if (byteCount > MaximumSinglePayloadBytes)
         {
+            string provider = ProviderDisplayNames.FromId(message.Provider);
+            string providerLabel = provider == message.Provider ? Sanitize(provider) : provider;
             await _logWriter.WriteAsync(new AppLogEntry(
                 DateTimeOffset.UtcNow,
                 AppLogLevel.Warning,
                 "RawProviderMessageTooLarge",
-                $"受信生データが1件上限24MBを超えたため保存しませんでした。provider={Sanitize(message.Provider)} bytes={byteCount.ToString(CultureInfo.InvariantCulture)}"),
+                $"受信生データが1件上限24MBを超えたため保存しませんでした。provider={providerLabel} bytes={byteCount.ToString(CultureInfo.InvariantCulture)}"),
                 cancellationToken).ConfigureAwait(false);
             return;
         }

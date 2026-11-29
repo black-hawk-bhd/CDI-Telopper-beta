@@ -1,3 +1,5 @@
+using EEWTelop.Application.Configuration;
+
 namespace EEWTelop.Application.Events;
 
 public sealed class ProviderRoutingEventNormalizer : IEventNormalizer
@@ -21,7 +23,7 @@ public sealed class ProviderRoutingEventNormalizer : IEventNormalizer
             ? normalizer.Normalize(raw)
             : NormalizeResult.Ignored(new ValidationIssue(
                 "provider",
-                $"No event normalizer is registered for provider '{raw.Provider}'.",
+                $"No event normalizer is registered for provider '{ProviderDisplayNames.FromId(raw.Provider)}'.",
                 ValidationSeverity.Warning));
     }
 }

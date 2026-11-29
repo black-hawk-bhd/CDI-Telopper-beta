@@ -22,7 +22,7 @@ Keep training, test and past information clearly identified when presenting it. 
 
 Depending on the provider, reception may require a valid subscription, credentials and permissions. OAuth authorization does not replace a subscription. Keep credentials private and observe provider connection and rate limits.
 
-DMDATA.JP OAuth is available from beta.55. Users authorize CDI-Telopper on the DMDATA.JP website, and CDI-Telopper uses the granted scopes. Revoke unused authorization from CDI-Telopper or the DMDATA.JP dashboard. [OAuth setup guide](docs/dmdata-oauth.md) / [DMDATA.JP terms](https://dmdata.jp/terms/) / [JMA PULL feed usage notes](https://xml.kishou.go.jp/xmlpull.html)
+Project DM-D.S.S OAuth is available from beta.55. Users authorize CDI-Telopper on the Project DM-D.S.S website, and CDI-Telopper uses the granted scopes. Revoke unused authorization from CDI-Telopper or the Project DM-D.S.S dashboard. [OAuth setup guide](docs/dmdata-oauth.md) / [Project DM-D.S.S terms](https://dmdata.jp/terms/) / [JMA PULL feed usage notes](https://xml.kishou.go.jp/xmlpull.html)
 
 ## 4. External API integration terms
 

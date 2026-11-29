@@ -78,7 +78,7 @@ async function select(item) {
     if(!response.ok) throw new Error("unavailable");
     const value = await response.json(); if(request !== generation) return;
     pages = value; page = 0; reviewFrame.style.visibility = pages.length ? "visible" : "hidden";
-    reviewSelection.textContent = `確認専用・${source(item.sourceMode)}｜${kinds[item.kind] ?? item.kind}｜${time(item.issuedAt)}発表｜${item.provider}｜${item.result}`;
+    reviewSelection.textContent = `確認専用・${source(item.sourceMode)}｜${kinds[item.kind] ?? item.kind}｜${time(item.issuedAt)}発表｜${item.providerDisplayName ?? item.provider}｜${item.result}`;
     showPage();
   } catch { if(request === generation) reviewSelection.textContent = "取得できません。通信状態または電文の保存件数上限を確認してください。"; }
 }

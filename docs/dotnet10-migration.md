@@ -7,7 +7,7 @@
 
 - ランタイム最低版: **10.0.14**。SDK: **10.0.403**。
   [公式のリリース情報](https://raw.githubusercontent.com/dotnet/core/main/release-notes/releases-index.json)で確認した。
-- 共有層は `net10.0`、WPF・DMDATA・AXISとWindows用テストは `net10.0-windows`。
+- 共有層は `net10.0`、WPF・Project DM-D.S.S連携・AXIS連携とWindows用テストは `net10.0-windows`。
   C# 12、Analyzer、`TreatWarningsAsErrors` を維持した。
 - `global.json` のSDK指定と、`scripts/verify.ps1` / `scripts/publish.ps1` の
   自動選択先を `.dotnet-sdk/dotnet.exe` に統一した。`-DotnetPath` による明示指定も使える。
@@ -39,7 +39,7 @@
 
 - 狙ったテスト: **62件成功**（Brotli、API初期同期、ZIP、シミュレーター）。
 - 全自動テスト: **1,096件成功、スキップ0**。
-  Domain 2 / Application 413 / P2P 49 / DMDATA 224 / AXIS 62 / Wolfx 10 / WPF 336。
+  Domain 2 / Application 413 / P2P 49 / Project DM-D.S.S 224 / AXIS 62 / Wolfx 10 / WPF 336。
 - Releaseビルド: 警告0・エラー0。ランタイム配布ガード: **7件成功**。
 - Chromeによる字幕描画: **13項目成功**。
 - Windows PowerShell 5.1でフォルダー版・単一EXE版を発行し、起動確認も成功した。

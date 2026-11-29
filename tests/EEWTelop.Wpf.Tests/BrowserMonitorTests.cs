@@ -7,6 +7,7 @@ using EEWTelop.Application.Logging;
 using EEWTelop.Application.Testing;
 using EEWTelop.Domain.Events;
 using EEWTelop.Wpf.Obs;
+using EEWTelop.Wpf.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace EEWTelop.Wpf.Tests;
@@ -16,6 +17,29 @@ public sealed class BrowserMonitorTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 27, 0, 0, 0, TimeSpan.Zero);
     private static readonly DisplaySettings Settings = AppSettings.CreateDefault().Display;
+
+    [TestMethod]
+    [DataRow("dmdata.jp", "Project DM-D.S.S")]
+    [DataRow("DMDATA.JP", "Project DM-D.S.S")]
+    [DataRow("dmdata", "Project DM-D.S.S")]
+    [DataRow("axis", "axis")]
+    public void TelegramReviewsUseProviderDisplayNameAndPreserveProviderId(string provider, string expectedName)
+    {
+        var sample = (QuakeEvent)TestScenarioCatalog.Create(Now).First(s => s.Event.Kind == EventKind.Quake).Event;
+        var item = new QuakeEvent(sample.Id, provider, sample.IssuedAt, sample.ReceivedAt,
+            sample.Signature, sample.SourceMode, sample.Issue, sample.IssueType, sample.Earthquake,
+            sample.Points, sample.FreeFormComment);
+        var program = new PageComposer().Compose(item, Settings);
+        var review = new ReceivedTelegramViewModel(item, program);
+        var store = new ObsSnapshotStore(Settings, Now);
+        store.AddMonitorTelegram(item, program, Settings, "確認専用");
+
+        StringAssert.Contains(review.DetailText, $"提供元: {expectedName}");
+        Assert.AreEqual(provider, review.Event.Provider);
+        JsonElement entry = JsonSerializer.SerializeToElement(store.ReadMonitorList())[0];
+        Assert.AreEqual(provider, entry.GetProperty("provider").GetString());
+        Assert.AreEqual(expectedName, entry.GetProperty("providerDisplayName").GetString());
+    }
 
     [TestMethod]
     public async Task MonitorIsAuthenticatedReadOnlyAndNotAnAudioClient()

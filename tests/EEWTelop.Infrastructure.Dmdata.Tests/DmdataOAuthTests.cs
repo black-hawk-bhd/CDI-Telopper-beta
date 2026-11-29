@@ -171,6 +171,61 @@ public sealed class DmdataOAuthTests
     }
 
     [TestMethod]
+    public async Task ReplacementClientCanAuthorizeAfterOldRegistrationIsDeleted()
+    {
+        const string replacementId = "CId.replacement";
+        await SeedAsync(expired: false);
+        int revocations = 0;
+        using var callbackClient = new HttpClient();
+        Task<HttpResponseMessage>? callback = null;
+        using var service = CreateService(async request =>
+        {
+            string body = await request.Content!.ReadAsStringAsync();
+            Dictionary<string, string> form = DmdataOAuthCallbackListener.ParseQuery(body)!;
+            if (request.RequestUri!.AbsolutePath.EndsWith("/revoke", StringComparison.Ordinal))
+            {
+                revocations++;
+                Assert.AreEqual(ClientId, form["client_id"]);
+                return Response(HttpStatusCode.BadRequest, "{\"error\":\"invalid_client\"}");
+            }
+
+            Assert.AreEqual(replacementId, form["client_id"]);
+            Assert.AreEqual("authorization_code", form["grant_type"]);
+            return TokenResponse(includeRefresh: true);
+        });
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await service.AuthorizeAsync(replacementId, Scopes, uri =>
+        {
+            Assert.AreEqual(ClientId, service.Session!.ClientId);
+            Dictionary<string, string> query = DmdataOAuthCallbackListener.ParseQuery(uri.Query)!;
+            Assert.AreEqual(replacementId, query["client_id"]);
+            callback = callbackClient.GetAsync(query["redirect_uri"] + "?code=ACe.test&state=" + query["state"], timeout.Token);
+        }, timeout.Token);
+
+        using HttpResponseMessage completedCallback = await callback!;
+        Assert.AreEqual(HttpStatusCode.OK, completedCallback.StatusCode);
+        Assert.AreEqual(1, revocations);
+        Assert.AreEqual(replacementId, service.Session!.ClientId);
+        Assert.AreEqual(replacementId, new DmdataOAuthSessionStore(SessionPath).Load()!.ClientId);
+    }
+
+    [TestMethod]
+    [DataRow(HttpStatusCode.ServiceUnavailable, "{\"error\":\"server_error\"}", "CId.replacement")]
+    [DataRow(HttpStatusCode.BadRequest, "{\"error\":\"invalid_request\"}", "CId.replacement")]
+    [DataRow(HttpStatusCode.BadRequest, "{\"error\":\"invalid_client\"}", ClientId)]
+    public async Task OtherRevocationErrorsKeepTheSavedSession(HttpStatusCode status, string body, string requestedClientId)
+    {
+        await SeedAsync(expired: false);
+        using var service = CreateService(_ => Task.FromResult(Response(status, body)));
+        DmdataOAuthException error = await Assert.ThrowsExactlyAsync<DmdataOAuthException>(
+            () => service.AuthorizeAsync(requestedClientId, Scopes, _ => Assert.Fail("Browser authorization started."),
+                CancellationToken.None));
+        Assert.AreEqual("revoke_failed", error.ErrorCode);
+        Assert.AreEqual(ClientId, service.Session!.ClientId);
+        Assert.IsTrue(File.Exists(SessionPath));
+    }
+
+    [TestMethod]
     public async Task CancelledBrowserFlowDoesNotSendTokenRequest()
     {
         using var service = CreateService(_ => throw new AssertFailedException("No token request expected."));

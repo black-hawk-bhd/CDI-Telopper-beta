@@ -4,11 +4,11 @@ English | [日本語](README.md)
 
 **Comprehensive Disaster Information Telopper (CDI-Telopper)** is a Windows application that receives earthquake early warnings and reports on earthquakes, tsunamis, weather, and volcanic activity. It sends captions and notification sounds to OBS.
 
-The current public release is **2.0.0-beta.77** (November 28, 2026). This is a development beta. Before using it in a live broadcast, thoroughly test reception, reconnection, OBS output, audio, cancellations, and the lifting of warnings and advisories in your own environment. Do not rely on this application as your sole source for safety decisions. Always confirm critical information through official sources such as the Japan Meteorological Agency (JMA).
+The current public release is **2.0.0-beta.78** (November 29, 2026). This is a development beta. Before using it in a live broadcast, thoroughly test reception, reconnection, OBS output, audio, cancellations, and the lifting of warnings and advisories in your own environment. Do not rely on this application as your sole source for safety decisions. Always confirm critical information through official sources such as the Japan Meteorological Agency (JMA).
 
-- [Download 2.0.0-beta.77](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.77)
-- [English user guide](docs/USER_GUIDE_EN.md) / [Japanese beta.77 release guide](README_CDI-Telopper_2.0.0-beta.77.txt)
-- [Release history from beta.64 to beta.77](#release-history) / [Japanese beta.77 release notes](RELEASE_NOTES_2.0.0-beta.77.md)
+- [Download 2.0.0-beta.78](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.78)
+- [English user guide](docs/USER_GUIDE_EN.md) / [Japanese beta.78 upgrade guide](README_CDI-Telopper_2.0.0-beta.78.txt)
+- [Release history from beta.64 to beta.78](#release-history) / [Japanese beta.78 release notes](RELEASE_NOTES_2.0.0-beta.78.md)
 - [Build from source](SOURCE_BUILD.md)
 
 ## Main features
@@ -19,6 +19,11 @@ The current public release is **2.0.0-beta.77** (November 28, 2026). This is a d
 - **Message review and rehearsal.** Review and redisplay received messages, open a silent browser preview, or run a Disaster Simulator exercise. Bulk-import the 185 bundled JMA sample XML files and filter the test library by category or bulletin type. [Review and rehearsal](docs/USER_GUIDE_EN.md#review-past-messages-and-run-rehearsals)
 - **Diagnostics and integration.** Save logs and raw bulletins, back up settings, and create diagnostic ZIPs. Use the CDI External API to connect applications running on the same PC. [External API setup](docs/USER_GUIDE_EN.md#connect-the-external-api)
 
+## What's new in beta.78
+
+- CDI-Telopper now uses a new shared OAuth client for Project DM-D.S.S. If you authorized the previous shared client, use **ブラウザーで認証** (Authorize in browser) on the Reception tab after updating. [OAuth setup guide](docs/dmdata-oauth.md)
+- The app and its documentation use the name **Project DM-D.S.S**.
+
 ## What's new in beta.77
 
 - **Desktop captions.** Show captions over the primary monitor, optionally keep them on top, and clear the current desktop caption from the Output panel. [Setup](docs/USER_GUIDE_EN.md#show-captions-on-the-desktop)
@@ -27,7 +32,9 @@ The current public release is **2.0.0-beta.77** (November 28, 2026). This is a d
 
 ## Release history
 
-### beta.64–beta.77
+### beta.64–beta.78
+
+beta.78 restores shared OAuth authorization for Project DM-D.S.S and updates the provider name in the app and documentation. [Japanese release notes](RELEASE_NOTES_2.0.0-beta.78.md)
 
 beta.77 adds desktop captions and a desktop-only clear button, and updates EEW, tsunami captions, and message review. [Japanese release notes](RELEASE_NOTES_2.0.0-beta.77.md)
 
@@ -55,7 +62,7 @@ beta.66 adds optional External API startup activation, encrypted connection-key 
 
 beta.65 adds YDITS public EEW warnings and a separate preview-only test mode. Follow-up audio for the same warning waits for the current playback to finish. Cancellation audio interrupts and clears pending follow-ups. The earthquake API now includes the source observation-point name in `points[].address`. See the [release notes](RELEASE_NOTES_2.0.0-beta.65.md).
 
-beta.64 adds a confirmation-protected reset of all saved settings under About / Reset settings. Selecting Yes saves and applies defaults, clearing stored API keys, AXIS tokens, OBS passwords and audio-file selections. Archived telegrams, logs, test data, profiles and DMDATA OAuth authorization remain intact. NII archive requests now have a 60-second deadline covering headers and body, with one delayed retry for transient failures and reuse of successfully cached XML. All 1,128 automated tests pass with zero build warnings/errors. See the [release notes](RELEASE_NOTES_2.0.0-beta.64.md) and [validation results](VALIDATION_2.0.0-beta.64.md).
+beta.64 adds a confirmation-protected reset of all saved settings under About / Reset settings. Selecting Yes saves and applies defaults, clearing stored API keys, AXIS tokens, OBS passwords and audio-file selections. Archived telegrams, logs, test data, profiles and Project DM-D.S.S OAuth authorization remain intact. NII archive requests now have a 60-second deadline covering headers and body, with one delayed retry for transient failures and reuse of successfully cached XML. All 1,128 automated tests pass with zero build warnings/errors. See the [release notes](RELEASE_NOTES_2.0.0-beta.64.md) and [validation results](VALIDATION_2.0.0-beta.64.md).
 
 ### beta.63 and earlier
 
@@ -85,7 +92,7 @@ beta.57 adds per-category audio timing: legacy playback (default), first new ann
 
 beta.57 routes earthquake, EEW, tsunami and weather audio through their matching OBS browser sources, including audio tests. All four sources require OBS audio control. The 883 automated tests pass; actual reception and visual/audio checks with real OBS remain unperformed. See the [change notes](RELEASE_NOTES_2.0.0-beta.57.md) and [validation results](VALIDATION_2.0.0-beta.57.md).
 
-beta.56 adds manual DMDATA.JP contract-information retrieval in reception settings. It displays each returned plan's contract status, daily price and monthly maximum, start time, and additional connection allowance; these prices are not an actual bill. Retrieval failures are not reported as uncontracted plans. Contract information is shown temporarily in the control window, not saved to files, settings, logs or diagnostic ZIPs, and not sent to OBS captions or the external API. There is no periodic polling or contract modification. API keys need `contract.list`; OAuth users must explicitly authorize that additional scope with “契約情報も認可”. It must also be permitted in the registered OAuth client. The embedded client's registration for this scope and retrieval with a real account have not been verified. See the [contract-information setup guide](docs/dmdata-oauth.md#契約情報の表示).
+beta.56 adds manual Project DM-D.S.S contract-information retrieval in reception settings. It displays each returned plan's contract status, daily price and monthly maximum, start time, and additional connection allowance; these prices are not an actual bill. Retrieval failures are not reported as uncontracted plans. Contract information is shown temporarily in the control window, not saved to files, settings, logs or diagnostic ZIPs, and not sent to OBS captions or the external API. There is no periodic polling or contract modification. API keys need `contract.list`; OAuth users must explicitly authorize that additional scope with “契約情報も認可”. It must also be permitted in the registered OAuth client. The embedded client's registration for this scope and retrieval with a real account have not been verified. See the [contract-information setup guide](docs/dmdata-oauth.md#契約情報の表示).
 
 beta.56 separates settings into “受信” (Reception), “フィルター” (Filters), “表示” (Display), and “出力” (Output). Reception contains providers and authentication; Filters selects the information to display; Display controls pages, text and repetitions; Output contains canvas, OBS and external API settings. Setting values, defaults and persistence are unchanged.
 
@@ -105,7 +112,7 @@ beta.49 restores long-period ground-motion classes and areas from Simulator mess
 
 beta.48 removes the built-in map and adds a training connection for Disaster Simulator 0.3.1. Earthquake, EEW, and tsunami updates received from the Simulator are always treated as training. [Simulator guide in Japanese](docs/disaster-simulator.md)
 
-beta.47: automatic JMA XML PULL fallback for supported non-EEW information after a DMDATA.JP, P2P, or AXIS connection remains faulted/reconnecting for 30 seconds. The reception settings checkbox enables or disables it (default on). The original source resumes on successful reconnection; saved source selections are unchanged. Silence or Stale alone does not trigger fallback, and partial feed outages on an otherwise connected source cannot be detected. EEW, Sandbox, disabled categories, and Wolfx are excluded. JMA polling is shared and remains at least 60 seconds apart; no backup requests are made while the selected sources are healthy. Completeness and timeliness are not guaranteed.
+beta.47: automatic JMA XML PULL fallback for supported non-EEW information after a Project DM-D.S.S, P2P, or AXIS connection remains faulted/reconnecting for 30 seconds. The reception settings checkbox enables or disables it (default on). The original source resumes on successful reconnection; saved source selections are unchanged. Silence or Stale alone does not trigger fallback, and partial feed outages on an otherwise connected source cannot be detected. EEW, Sandbox, disabled categories, and Wolfx are excluded. JMA polling is shared and remains at least 60 seconds apart; no backup requests are made while the selected sources are healthy. Completeness and timeliness are not guaranteed.
 
 beta.46 adds the read-only [CDI External API v1](docs/external-api-v1.md) for earthquake, EEW, and tsunami information. It is local-only, disabled by default, and protected by a separate token. Initial synchronization does not replay captions or audio. See the external API terms below.
 
@@ -127,14 +134,14 @@ Beta.37 removes the three generic earthquake pages from large-scale eruption rep
 
 | Category | Main supported data |
 | --- | --- |
-| EEW | P2P EEW, VXSE43 (DMDATA.JP), VXSE45 containing a warning, AXIS `eew`, Wolfx JMA EEW |
-| Earthquake | VXSE51, VXSE52, VXSE53, VXSE62, VYSE60 (DMDATA.JP and AXIS), P2P and Wolfx JMA earthquake information |
+| EEW | P2P EEW, VXSE43 (Project DM-D.S.S), VXSE45 containing a warning, AXIS `eew`, Wolfx JMA EEW |
+| Earthquake | VXSE51, VXSE52, VXSE53, VXSE62, VYSE60 (Project DM-D.S.S and AXIS), P2P and Wolfx JMA earthquake information |
 | Tsunami | VTSE41, VTSE51, VTSE52, P2P tsunami information |
 | Weather | VPWW55–61, VPWS50, VPBS50/51, VPHW50/51, VXKO50–89 (provider-dependent) |
 | Volcano | VFVO50, VFVO56 |
 | Nankai Trough and Hokkaido/Sanriku | VYSE50, VYSE51/52 (Wolfx), VYSE60 (JMA XML and Wolfx) |
 
-VPOA50 parsing remains available for past telegrams, but JMA XML and AXIS exclude it from new reception. DMDATA settings are unchanged.
+VPOA50 parsing remains available for past telegrams, but JMA XML and AXIS exclude it from new reception. Project DM-D.S.S settings are unchanged.
 
 Not every message delivered by a provider is converted into a caption. Messages may be excluded when they come from an unselected provider, use an unsupported format, do not meet the EEW warning criteria, are disabled by display filters, are damaged, duplicate an existing message, or have been superseded.
 
@@ -168,7 +175,9 @@ P2PQuake is primarily used for EEW, earthquake, and tsunami information. P2PQuak
 
 The P2PQuake API is not an official API operated by JMA. Treat it as an external service carrying JMA-issued information, use official information alongside it, and review the provider's terms, rate limits, and secondary-use conditions.
 
-### DMDATA.JP
+### Project DM-D.S.S
+
+The full service name is **Project DM(Disaster Mitigation)-Data Send Service**.
 
 You must provide your own subscription and either an API key or OAuth2.0 authorization. For EEW, select either a warning subscription (VXSE43) or forecast subscription (VXSE45), according to your contract. With a forecast subscription, CDI-Telopper displays VXSE45 messages that contain a warning, as well as their cancellations.
 
@@ -176,7 +185,7 @@ Since beta.55, OAuth2.0 browser authorization is available alongside API-key aut
 
 Since beta.56, “契約情報を更新” in Reception settings retrieves contract information on demand. It requires `contract.list` on the API key or an additional OAuth authorization, with the scope enabled in the client registration. The embedded client's permission configuration is unverified; contract retrieval is not guaranteed to succeed. Normal reception authorization continues to request its existing scopes.
 
-The About tab shows the actual application version, build information, DMDATA website, GitHub repository, releases, policies and contact email. DMDATA reception settings also include a direct link to the official website. Links open in the default browser or mail application.
+The About tab shows the actual application version, build information, Project DM-D.S.S website, GitHub repository, releases, policies and contact email. Project DM-D.S.S reception settings also include a direct link to the official website. Links open in the default browser or mail application.
 
 ### AXIS
 
@@ -197,7 +206,7 @@ https://wolfx.jp/docs/open-api/
 
 YDITS production and test reception are temporarily suspended. Settings and profiles that previously selected YDITS use **受信しない** (Do not receive) for EEW. To receive EEW, select another source under **受信** (Reception) → **受信元** (Sources) → **EEW**.
 
-DMDATA.JP and AXIS credentials are encrypted using Windows DPAPI CurrentUser. The application is designed not to include plaintext credentials in source files, release packages, logs, or diagnostic ZIP files.
+Project DM-D.S.S and AXIS credentials are encrypted using Windows DPAPI CurrentUser. The application is designed not to include plaintext credentials in source files, release packages, logs, or diagnostic ZIP files.
 
 ## OBS output
 
@@ -219,7 +228,7 @@ Legacy OBS map output and the always-on desktop overlay have been removed. The b
 - Windows 10 or Windows 11, 64-bit
 - OBS Studio 28 or later recommended
 - Internet access to the selected reception providers
-- A valid subscription and credentials when using AXIS or DMDATA.JP
+- A valid subscription and credentials when using AXIS or Project DM-D.S.S
 
 GitHub Releases lists the self-contained single-EXE package first. The lightweight package requires the x64 .NET 10 Desktop Runtime at version 10.0.14 or a later .NET 10 patch. [Microsoft downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
@@ -240,7 +249,7 @@ To update, close the previous version and extract the new ZIP to a separate fold
 
 ## Security notes
 
-- Never publish your AXIS token, DMDATA.JP API key, or OBS WebSocket password.
+- Never publish your AXIS token, Project DM-D.S.S API key, or OBS WebSocket password.
 - Verify the Release page and SHA-256 values before extracting a package.
 - Confirm subscription, redistribution, and concurrent-connection terms with each external provider.
 
@@ -257,10 +266,10 @@ The script restores dependencies, builds every project in the Release configurat
 To create distributable packages, run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.77
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.78
 ```
 
-Starting with beta.75, each release includes a self-contained single-EXE ZIP and a lightweight ZIP. The ZIP files, `version.json`, and `SHA256SUMS.txt` are written to `artifacts\release\2.0.0-beta.77\win-x64`. [Source build details](SOURCE_BUILD.md)
+Starting with beta.75, each release includes a self-contained single-EXE ZIP and a lightweight ZIP. The ZIP files, `version.json`, and `SHA256SUMS.txt` are written to `artifacts\release\2.0.0-beta.78\win-x64`. [Source build details](SOURCE_BUILD.md)
 
 ## External API integration: terms and disclaimer
 

@@ -149,8 +149,13 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
             "1",
             StringComparison.Ordinal);
         _settings = settings;
-        if (services.DmdataOAuthService?.Session is not null)
-            _dmdataOAuthStatusText = "OAuth認証を暗号化保存済みです。必要な権限は接続時に確認します。";
+        if (services.DmdataOAuthService?.Session is { } session)
+        {
+            string clientId = DmdataOAuthDefaults.ResolveClientId(settings.Provider.DmdataOAuthClientId);
+            _dmdataOAuthStatusText = session.ClientId == clientId
+                ? "OAuth認証を暗号化保存済みです。必要な権限は接続時に確認します。"
+                : "OAuthクライアントIDが変わりました。「ブラウザーで認証」から再認証してください。";
+        }
         _confirmationService = confirmationService;
         _dispatcher = dispatcher;
         _previewCoordinator = new PriorityCoordinator(services.Clock, settings.Display);
@@ -3606,7 +3611,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
     {
         ReceptionProvider.Disabled => "受信しない",
         ReceptionProvider.P2pQuake => "P2P",
-        ReceptionProvider.Dmdata => "DMDATA.JP",
+        ReceptionProvider.Dmdata => ProviderDisplayNames.Dmdata,
         ReceptionProvider.Axis => "AXIS",
         ReceptionProvider.JmaXml => "気象庁XML",
         ReceptionProvider.Ydits => "YDITS",

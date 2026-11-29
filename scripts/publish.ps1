@@ -1,5 +1,5 @@
 param(
-    [string]$Version = '2.0.0-beta.77',
+    [string]$Version = '2.0.0-beta.78',
     [string]$RuntimeIdentifier = 'win-x64',
     [string]$OutputLabel = '',
     [ValidateSet('true', 'false')]
@@ -79,7 +79,7 @@ $msbuildProperties = @(
     '-p:NuGetAudit=false'
 )
 $enabledProviders = @('P2PQuake', 'Wolfx')
-if ($DmdataProviderEnabled -eq 'true') { $enabledProviders += 'DMDATA.JP' }
+if ($DmdataProviderEnabled -eq 'true') { $enabledProviders += 'Project DM-D.S.S' }
 if ($AxisProviderEnabled -eq 'true') { $enabledProviders += 'AXIS' }
 $dataEnvironmentVariable = if ($versionMajor -ge 2) {
     'QTELOPPER_V2_BETA_DATA_DIRECTORY'

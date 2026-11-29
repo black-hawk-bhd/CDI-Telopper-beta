@@ -1,3 +1,4 @@
+using EEWTelop.Application.Configuration;
 using EEWTelop.Application.Display;
 using EEWTelop.Application.Formatting;
 using EEWTelop.Domain.Events;
@@ -68,7 +69,7 @@ public sealed class ReceivedTelegramViewModel
         $"電文コード: {(string.IsNullOrWhiteSpace(TelegramType) ? "—" : TelegramType)}",
         $"発表時刻: {Event.IssuedAt.ToLocalTime():yyyy/MM/dd HH:mm:ss}",
         $"受信時刻: {Event.ReceivedAt.ToLocalTime():yyyy/MM/dd HH:mm:ss}",
-        $"提供元: {Event.Provider}",
+        $"提供元: {ProviderDisplayNames.FromId(Event.Provider)}",
         $"イベントID: {Event.Id.Value}",
         $"状態: {(Event.IsCancelled ? "解除・取消" : Event.IsCorrection ? "訂正" : "通常")}",
         $"表示結果: {DisplayResult}");

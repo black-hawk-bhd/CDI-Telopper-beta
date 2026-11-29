@@ -12,7 +12,7 @@ public sealed class DmdataContractException(int statusCode) : Exception(statusCo
     401 => "契約情報を取得できませんでした。APIキーまたはOAuth認証を確認してください。",
     403 => "契約情報の閲覧権限（contract.list）または接続元の制限を確認してください。OAuthは「契約情報も認可」から再認証できます。",
     429 => "契約情報の取得回数が制限されています。時間をおいて更新してください。",
-    _ => "契約情報を取得できませんでした。接続環境とDMDATA.JPのサービス状況を確認してください。",
+    _ => "契約情報を取得できませんでした。接続環境とProject DM-D.S.Sのサービス状況を確認してください。",
 })
 {
     public int StatusCode { get; } = statusCode;

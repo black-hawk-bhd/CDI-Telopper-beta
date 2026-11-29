@@ -336,6 +336,26 @@ public sealed class Phase8PersistenceDiagnosticsTests
     }
 
     [TestMethod]
+    [DataRow("CId.uzdSVBCQXiQ0uNIyB5sPXhHxXV0P34wSqbZpImi5SemD", true)]
+    [DataRow("CId.custom-client", false)]
+    public async Task StoredOAuthClientIdIsMigratedOnlyForThePreviousEmbeddedClient(string storedClientId, bool useCurrentClient)
+    {
+        string path = Path.Combine(_directory, "oauth-client-settings.json");
+        AppSettings defaults = AppSettings.CreateDefault();
+        AppSettings saved = defaults with { Provider = defaults.Provider with { DmdataOAuthClientId = storedClientId } };
+        await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(saved, CamelCaseJson),
+            TestContext.CancellationToken);
+        var store = new JsonSettingsStore(path, new UiLogBuffer());
+        string expectedClientId = useCurrentClient ? DmdataOAuthDefaults.ClientId : storedClientId;
+
+        AppSettings loaded = await store.LoadAsync(TestContext.CancellationToken);
+        Assert.AreEqual(expectedClientId, loaded.Provider.DmdataOAuthClientId);
+        await store.SaveAsync(loaded, TestContext.CancellationToken);
+        JsonNode persisted = JsonNode.Parse(await File.ReadAllTextAsync(path, TestContext.CancellationToken))!;
+        Assert.AreEqual(expectedClientId, persisted["provider"]!["dmdataOAuthClientId"]!.GetValue<string>());
+    }
+
+    [TestMethod]
     public async Task SchemaTwentyOneDmdataSettingsMigrateWithoutDiscardingLegacyEnvironmentName()
     {
         var logs = new UiLogBuffer();

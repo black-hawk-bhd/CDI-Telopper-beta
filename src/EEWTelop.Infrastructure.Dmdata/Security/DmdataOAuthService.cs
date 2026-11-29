@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -8,13 +9,13 @@ namespace EEWTelop.Infrastructure.Dmdata.Security;
 public sealed class DmdataOAuthException(string errorCode, bool requiresAuthorization)
     : Exception(errorCode switch
     {
-        "invalid_grant" => "DMDATA OAuth認証の有効期限が切れたか、認可が取り消されました。ブラウザーで再認証してください。",
-        "scope_required" => "選択した情報種別の権限がありません。DMDATA OAuthを解除して再認証してください。",
-        "client_required" => "DMDATA OAuthをブラウザーで認証してください。独自クライアントを使う場合はIDも確認してください。",
-        "authorization_denied" => "DMDATA OAuthの認可が拒否されました。",
-        "invalid_client" => "DMDATA OAuthクライアントIDまたは公開クライアントの登録設定を確認してください。",
-        "invalid_response" => "DMDATA OAuthサーバーの応答を確認できませんでした。",
-        _ => "DMDATA OAuth認証に失敗しました。接続状況とクライアントの登録設定を確認してください。",
+        "invalid_grant" => "Project DM-D.S.S OAuth認証の有効期限が切れたか、認可が取り消されました。ブラウザーで再認証してください。",
+        "scope_required" => "選択した情報種別の権限がありません。Project DM-D.S.S OAuthを解除して再認証してください。",
+        "client_required" => "Project DM-D.S.S OAuthをブラウザーで認証してください。独自クライアントを使う場合はIDも確認してください。",
+        "authorization_denied" => "Project DM-D.S.S OAuthの認可が拒否されました。",
+        "invalid_client" => "Project DM-D.S.S OAuthクライアントIDまたは公開クライアントの登録設定を確認してください。",
+        "invalid_response" => "Project DM-D.S.S OAuthサーバーの応答を確認できませんでした。",
+        _ => "Project DM-D.S.S OAuth認証に失敗しました。接続状況とクライアントの登録設定を確認してください。",
     })
 {
     public string ErrorCode { get; } = errorCode;
@@ -57,7 +58,11 @@ public sealed class DmdataOAuthService : IDmdataOAuthService, IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_tokens is not null) await RevokeCoreAsync(cancellationToken).ConfigureAwait(false);
+            if (_tokens is { } previous)
+            {
+                bool isChangingClient = !string.Equals(previous.ClientId, clientId, StringComparison.Ordinal);
+                await RevokeCoreAsync(cancellationToken, allowMissingClient: isChangingClient).ConfigureAwait(false);
+            }
             using var listener = new DmdataOAuthCallbackListener();
             string state = Base64Url(RandomNumberGenerator.GetBytes(32));
             string verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
@@ -121,7 +126,7 @@ public sealed class DmdataOAuthService : IDmdataOAuthService, IDisposable
         finally { _gate.Release(); }
     }
 
-    private async Task RevokeCoreAsync(CancellationToken cancellationToken)
+    private async Task RevokeCoreAsync(CancellationToken cancellationToken, bool allowMissingClient = false)
     {
         if (_tokens is not { } tokens) return;
         // Keep the session on network failure so revocation can be retried.
@@ -130,10 +135,38 @@ public sealed class DmdataOAuthService : IDmdataOAuthService, IDisposable
             using var content = new FormUrlEncodedContent(new Dictionary<string, string>
             { ["client_id"] = tokens.ClientId, ["token"] = token });
             using HttpResponseMessage response = await _httpClient.PostAsync(RevokeEndpoint, content, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) throw new DmdataOAuthException("revoke_failed", false);
+            if (response.IsSuccessStatusCode) continue;
+            if (allowMissingClient && await IsMissingClientAsync(response, cancellationToken).ConfigureAwait(false))
+            {
+                // When the old registration was deleted, keep its local session until the new authorization is saved.
+                return;
+            }
+            throw new DmdataOAuthException("revoke_failed", false);
         }
         _store.Clear();
         _tokens = null;
+    }
+
+    private static async Task<bool> IsMissingClientAsync(
+        HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        if ((int)response.StatusCode is < 400 or >= 500 ||
+            response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests)
+        {
+            return false;
+        }
+
+        string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(body);
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                ReadString(document.RootElement, "error") == "invalid_client";
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private async Task<DmdataOAuthTokens> RequestTokensAsync(string clientId, Dictionary<string, string> form,
@@ -149,7 +182,7 @@ public sealed class DmdataOAuthService : IDmdataOAuthService, IDisposable
         {
             string error = ReadString(root, "error");
             // Never include raw server descriptions, tokens or response bodies in logs/UI.
-            bool terminal = (int)response.StatusCode < 500 && response.StatusCode != System.Net.HttpStatusCode.TooManyRequests;
+            bool terminal = (int)response.StatusCode < 500 && response.StatusCode != HttpStatusCode.TooManyRequests;
             throw new DmdataOAuthException(error is "invalid_grant" or "invalid_client" or "invalid_scope" ? error : "token_request_failed", terminal);
         }
         string access = ReadString(root, "access_token");

@@ -167,35 +167,35 @@ public sealed record DmdataProviderOptions(
         var errors = new List<string>();
         if (ApiBaseUri.Scheme != Uri.UriSchemeHttps)
         {
-            errors.Add("DMDATA.JP API URL must use https.");
+            errors.Add("Project DM-D.S.S API URL must use https.");
         }
 
         if (!Enum.IsDefined(AuthenticationMode))
         {
-            errors.Add("DMDATA.JP authentication mode is invalid.");
+            errors.Add("Project DM-D.S.S authentication mode is invalid.");
         }
         else if (AuthenticationMode == DmdataAuthenticationMode.OAuthAccessToken)
         {
             if (!OAuthClientId.StartsWith("CId.", StringComparison.Ordinal) ||
                 OAuthClientId.Length <= 4 || OAuthClientId.Any(char.IsWhiteSpace))
-                errors.Add("DMDATA.JP OAuthクライアントID（CId.で始まるID）を設定してください。");
+                errors.Add("Project DM-D.S.S OAuthクライアントID（CId.で始まるID）を設定してください。");
             if (!string.Equals(ApiBaseUri.Host, "api.dmdata.jp", StringComparison.OrdinalIgnoreCase) ||
                 !ApiBaseUri.IsDefaultPort || !string.IsNullOrEmpty(ApiBaseUri.UserInfo))
                 errors.Add("OAuth認証では公式API（https://api.dmdata.jp/v2）を使用してください。");
         }
         else if (string.IsNullOrWhiteSpace(Credential))
         {
-            errors.Add("DMDATA.JP credential is required.");
+            errors.Add("Project DM-D.S.S credential is required.");
         }
 
         if (!Enum.IsDefined(EewContractType))
         {
-            errors.Add("DMDATA.JPの緊急地震速報の契約区分が無効です。");
+            errors.Add("Project DM-D.S.Sの緊急地震速報の契約区分が無効です。");
         }
 
         if (Classifications.Count == 0 || TelegramTypes.Count == 0)
         {
-            errors.Add("At least one DMDATA.JP contract category must be enabled.");
+            errors.Add("At least one Project DM-D.S.S contract category must be enabled.");
         }
 
         return errors;

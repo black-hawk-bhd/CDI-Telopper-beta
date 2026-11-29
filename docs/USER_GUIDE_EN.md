@@ -17,19 +17,19 @@ Hover over the CDI-Telopper icon in the notification area to check the current r
 ## Set up reception and captions
 
 1. Under **受信** (Reception) → **受信元** (Sources), select a provider per category. Select **受信しない** (Do not receive) for categories you do not use.
-2. For DMDATA.JP, select your subscription category and use an API key or authorize in your browser with OAuth. **契約情報を更新** (Refresh contract information) requires `contract.list`. AXIS requires a valid access token and permissions for the selected channels. [DMDATA.JP setup](dmdata-oauth.md)
+2. For Project DM-D.S.S, select your subscription category and use an API key or authorize in your browser with OAuth. **契約情報を更新** (Refresh contract information) requires `contract.list`. AXIS requires a valid access token and permissions for the selected channels. [Project DM-D.S.S setup](dmdata-oauth.md)
 3. Use **フィルター** (Filters) to choose categories, areas and intensities. Use **表示** (Display) for layout and pagination and **音声** (Audio) to select sounds and when they play.
 4. Select **保存して反映** (Save and apply), check the output under **テスト** (Test) and in the silent browser preview, then select **接続** (Connect).
 
-For the Hokkaido and Sanriku subsequent earthquake advisory (VYSE60), select JMA XML or Wolfx in the shared row labeled **南海トラフ地震の情報** and **北海道・三陸沖後発地震注意情報**. VYSE60 from DMDATA.JP or AXIS follows the **地震情報** (Earthquake information) setting.
+For the Hokkaido and Sanriku subsequent earthquake advisory (VYSE60), select JMA XML or Wolfx in the shared row labeled **南海トラフ地震の情報** and **北海道・三陸沖後発地震注意情報**. VYSE60 from Project DM-D.S.S or AXIS follows the **地震情報** (Earthquake information) setting.
 
 Enable **起動時に受信APIへ自動接続** (Connect to reception APIs on startup) under **受信** (Reception) → **受信元** (Sources) and save. The app connects to your saved providers the next time it starts. This setting is off by default.
 
 With multiple sources, the window header shows the connection state of each source. The **接続** (Connection) panel and system tray also show how many times each source has entered the reconnect wait state since the app started. If the tray tooltip is too long, right-click the icon and open **API別の状態と再接続回数** (Status and reconnect count by API).
 
-JMA XML polls at intervals of at least 60 seconds and carries no EEW in this app. If automatic fallback is enabled and an eligible DMDATA.JP, P2PQuake or AXIS connection is faulted or reconnecting for at least 30 seconds, CDI-Telopper can temporarily use JMA XML for supported non-EEW categories. It returns to the selected provider after reconnection. YDITS production and test reception are temporarily suspended. A previous YDITS selection is treated as **受信しない** (Do not receive) for EEW. [Data sources](data-sources.md)
+JMA XML polls at intervals of at least 60 seconds and carries no EEW in this app. If automatic fallback is enabled and an eligible Project DM-D.S.S, P2PQuake or AXIS connection is faulted or reconnecting for at least 30 seconds, CDI-Telopper can temporarily use JMA XML for supported non-EEW categories. It returns to the selected provider after reconnection. YDITS production and test reception are temporarily suspended. A previous YDITS selection is treated as **受信しない** (Do not receive) for EEW. [Data sources](data-sources.md)
 
-Under **フィルター** (Filters) → **表示フィルター** (Display filters), enable **気象庁以外の震度観測点を非表示** (Hide non-JMA intensity stations) to omit stations whose names end in a full-width `＊` from detailed intensity captions received from Wolfx, JMA XML, DMDATA.JP or AXIS JMA telegrams (`jmx-seismology`). The option is off by default. P2PQuake stations are outside the scope of this option. The summary uses the reported maximum intensity. The telegram review window lists all received stations under **震度観測点（電文）**. [JMA station notation](https://www.data.jma.go.jp/suishin/oshirase/pdf/20250703.pdf)
+Under **フィルター** (Filters) → **表示フィルター** (Display filters), enable **気象庁以外の震度観測点を非表示** (Hide non-JMA intensity stations) to omit stations whose names end in a full-width `＊` from detailed intensity captions received from Wolfx, JMA XML, Project DM-D.S.S or AXIS JMA telegrams (`jmx-seismology`). The option is off by default. P2PQuake stations are outside the scope of this option. The summary uses the reported maximum intensity. The telegram review window lists all received stations under **震度観測点（電文）**. [JMA station notation](https://www.data.jma.go.jp/suishin/oshirase/pdf/20250703.pdf)
 
 Under **気象情報** (Weather information) in **フィルター** (Filters), **警報** and **危険警報** can be toggled separately. On upgrade, both inherit the previous **警報** setting.
 
@@ -93,7 +93,7 @@ Disconnect live reception before running built-in tests, history rehearsals, tes
 - For reception problems, check the configured source, credentials and **ログ** (Log). If a received message produces no caption, review its display result and the active filters.
 - In **受信・過去電文確認** (Received and past telegrams), select an earthquake and expand **震度観測点（電文）** to see the reported station names and intensities. Review pages show furigana for seismic regions and tsunami forecast areas when a reading can be identified.
 - For External API connection problems, check that OBS Local View and the External API are running and that the port and key match the client. If the port is in use by another application, select a free port.
-- **バージョン情報** (About) → **設定の初期化** (Reset settings) restores the defaults after confirmation and clears the saved External API key. Use **認可を解除** (Revoke authorization) in Reception settings to revoke DMDATA.JP OAuth access.
+- **バージョン情報** (About) → **設定の初期化** (Reset settings) restores the defaults after confirmation and clears the saved External API key. Use **認可を解除** (Revoke authorization) in Reception settings to revoke Project DM-D.S.S OAuth access.
 - Include the app version and steps to reproduce when reporting an issue. Check diagnostic files for personal information, credentials and connection URLs before sharing. [GitHub Issues](https://github.com/black-hawk-bhd/CDI-Telopper-beta/issues)
 
 [Terms and disclaimer](../TERMS_EN.md) / [Privacy Policy](../PRIVACY_EN.md)

@@ -25,7 +25,7 @@ P2Pの入口は `P2pEventNormalizer` です。切断後のREST復旧対象とラ
 
 ## 気象庁防災情報XML系
 
-DMDATA.JP、NII履歴、ローカルXML、テストライブラリ、AXISの `jmx-*` 復元結果は、共通の `JmaXmlEventNormalizer` を通ります。
+Project DM-D.S.S、NII履歴、ローカルXML、テストライブラリ、AXISの `jmx-*` 復元結果は、共通の `JmaXmlEventNormalizer` を通ります。
 
 | 電文 | 内容 | 正規化先 | 補足 |
 | --- | --- | --- | --- |
@@ -52,15 +52,15 @@ DMDATA.JP、NII履歴、ローカルXML、テストライブラリ、AXISの `jm
 | VPHW51 | 竜巻注意情報・目撃情報付き | `WeatherWarningEvent` | 専用InformationType |
 | VXKO50～89 | 指定河川洪水予報 | `WeatherWarningEvent` / `RiverFlood` | 河川・地区の見出しと本文を分離。一文・地区単位で表示し、長文のみ分割（2行固定は廃止） |
 
-指定河川洪水予報は「気象情報」の受信元を使用します。DMDATAの気象購読（旧体系選択時も含む）とAXISの `jmx-meteorology`、復旧、NII・ローカルXMLに対応します。レベル2は注意報、レベル3・4は警報、レベル5は特別警報の既存フィルター・音声設定に従います。地域フィルターは対象府県で判定し、浸水想定地区一覧も対象府県に限定します。河川全体の見出しと主文は意味を変えないため原文を維持します。
+指定河川洪水予報は「気象情報」の受信元を使用します。Project DM-D.S.Sの気象購読（旧体系選択時も含む）とAXISの `jmx-meteorology`、復旧、NII・ローカルXMLに対応します。レベル2は注意報、レベル3・4は警報、レベル5は特別警報の既存フィルター・音声設定に従います。地域フィルターは対象府県で判定し、浸水想定地区一覧も対象府県に限定します。河川全体の見出しと主文は意味を変えないため原文を維持します。
 
 Kindコード10は注意報解除、22は警報解除後も注意報が残る切替として扱い、電文取消とは区別します。Bodyや浸水想定地区が省略されている場合は情報を推測して追加しません。コードを含まない素のXMLはControl.Titleで識別し、未判明の送信区分番号を捏造せずRawTypeを `VXKO` とします。
 
-実装は `JmaXmlEventNormalizer.RiverFlood.cs` と `WeatherWarningPageComposer.RiverFlood.cs`、回帰テストは `RiverFloodTests`。資料: [DMDATA電文解説](https://dmdata.jp/docs/telegrams/we02810/)、[XML技術資料](https://dmdata.jp/docs/jma/manual/0281-0281.pdf)、[気象庁仕様No.10301](https://www.data.jma.go.jp/suishin/shiyou/pdf/no10301)。テストXMLは仕様に基づく合成データです。
+実装は `JmaXmlEventNormalizer.RiverFlood.cs` と `WeatherWarningPageComposer.RiverFlood.cs`、回帰テストは `RiverFloodTests`。資料: [Project DM-D.S.S電文解説](https://dmdata.jp/docs/telegrams/we02810/)、[XML技術資料](https://dmdata.jp/docs/jma/manual/0281-0281.pdf)、[気象庁仕様No.10301](https://www.data.jma.go.jp/suishin/shiyou/pdf/no10301)。テストXMLは仕様に基づく合成データです。
 
 対応外の `jmx-meteorology` 電文は、壊れた入力ではなく表示対象外として静かに無視します。対応電文を追加する場合は、検出、正規化、受信元選択、字幕生成、テストのすべてを更新します。
 
-遠地の大規模噴火情報もVXSE53として届く場合があります。`QuakePageComposer`は、M不明・最大震度不明・観測点なしで、自由付加文に「大規模な噴火が発生しました」または「大規模噴火が発生しました」がある場合、地震概要、定型の津波案内、震度情報なしの3ページを省略します。自由付加文の噴火情報・潮位観測・津波到達予想は全文をページ分割して表示します。取消と訂正の表示は維持し、M不明だけでは省略しません。AXIS、DMDATA.JP、履歴・ローカルXMLで共通の表示処理です。
+遠地の大規模噴火情報もVXSE53として届く場合があります。`QuakePageComposer`は、M不明・最大震度不明・観測点なしで、自由付加文に「大規模な噴火が発生しました」または「大規模噴火が発生しました」がある場合、地震概要、定型の津波案内、震度情報なしの3ページを省略します。自由付加文の噴火情報・潮位観測・津波到達予想は全文をページ分割して表示します。取消と訂正の表示は維持し、M不明だけでは省略しません。AXIS、Project DM-D.S.S、履歴・ローカルXMLで共通の表示処理です。
 
 ## AXIS
 

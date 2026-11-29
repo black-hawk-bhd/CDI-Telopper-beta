@@ -27,7 +27,9 @@ public sealed partial class ObsSnapshotStore
             id = item.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
             kind = item.Event.Kind.ToString(), sourceMode = item.Event.SourceMode.ToString(),
             issuedAt = item.Event.IssuedAt, receivedAt = item.Event.ReceivedAt,
-            provider = item.Event.Provider, pages = item.Program.Pages.Count, result = item.Result,
+            provider = item.Event.Provider,
+            providerDisplayName = ProviderDisplayNames.FromId(item.Event.Provider),
+            pages = item.Program.Pages.Count, result = item.Result,
             summary = MonitorSummary(item.Program),
             isRoutineNankaiCommentary = item.Event is QuakeEvent { IsRoutineNankaiCommentary: true },
         }).ToArray();

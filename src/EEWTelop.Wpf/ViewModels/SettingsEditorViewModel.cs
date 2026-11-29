@@ -1775,7 +1775,7 @@ public sealed class SettingsEditorViewModel : ObservableObject
 
         if (BuildFeatures.DmdataProviderEnabled)
         {
-            options.Add(new ReceptionProviderOption(ReceptionProvider.Dmdata, "DMDATA.JP"));
+            options.Add(new ReceptionProviderOption(ReceptionProvider.Dmdata, ProviderDisplayNames.Dmdata));
         }
 
         if (includeJma && BuildFeatures.DmdataProviderEnabled) options.Add(new ReceptionProviderOption(ReceptionProvider.JmaXml, "気象庁XML（60秒巡回・遅延あり）"));
