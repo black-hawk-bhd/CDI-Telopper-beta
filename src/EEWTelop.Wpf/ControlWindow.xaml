@@ -1339,7 +1339,7 @@
                                         </Grid.RowDefinitions>
                                         <TextBlock Text="名前" /><TextBox Grid.Column="1" Text="{Binding SelectedLibraryCase.Name}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="1" Text="分類" /><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedLibraryCase.Category}" IsReadOnly="True" />
-                                        <TextBlock Grid.Row="2" Text="提供元" /><TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedLibraryCase.ProviderDisplayName}" IsReadOnly="True" />
+                                        <TextBlock Grid.Row="2" Text="提供元" /><TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedLibraryCase.ProviderDisplayName, Mode=OneWay}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="3" Text="電文種別" /><TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SelectedLibraryCase.TelegramType}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="4" Text="イベントID" /><TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedLibraryCase.EventId}" IsReadOnly="True" />
                                         <TextBlock Grid.Row="5" Text="タグ" /><TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SelectedLibraryCase.TagsText}" IsReadOnly="True" />

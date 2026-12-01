@@ -1499,6 +1499,52 @@ public sealed partial class Phase6ViewModelTests
         });
     }
 
+    [STATestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ReimportingTestXmlPreservesSelectedCaseDetails(bool importFolder)
+    {
+        string directory = Directory.CreateTempSubdirectory("qt-library-reimport-").FullName;
+        try
+        {
+            string source = Directory.CreateDirectory(Path.Combine(directory, "source")).FullName;
+            string xml = Path.Combine(source, "sample_dmdata_VXSE51.xml");
+            File.WriteAllText(xml, "<Report><Control><Title>震度速報</Title></Control></Report>");
+            var library = new FileTestCaseLibrary(Path.Combine(directory, "library"));
+
+            InspectControlWindow(AppSettings.CreateDefault(), window =>
+            {
+                var sidebar = (ScrollViewer)window.FindName("ControlSidebar");
+                var tabs = ((Grid)sidebar.Parent).Children.OfType<TabControl>().Single();
+                tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(tab => Equals(tab.Header, "テスト"));
+                var details = (Expander)window.FindName("SelectedTestCaseDetails");
+                details.IsExpanded = true;
+                ArrangeControlWindow(window);
+
+                ControlWindowViewModel viewModel = window.ViewModel;
+                CompleteUiTask(window.Dispatcher, viewModel.ImportTestFilesAsync([xml]));
+                var cases = ((StackPanel)details.Parent).Children.OfType<ListBox>().Single();
+                cases.SelectedIndex = 0;
+                string selectedId = viewModel.SelectedLibraryCase!.Manifest.Id;
+
+                Task import = importFolder
+                    ? viewModel.ImportTestXmlFolderAsync(source)
+                    : viewModel.ImportTestFilesAsync([xml]);
+                CompleteUiTask(window.Dispatcher, import);
+                ArrangeControlWindow(window);
+
+                Assert.HasCount(2, viewModel.TestLibraryCases);
+                Assert.AreEqual(selectedId, viewModel.SelectedLibraryCase?.Manifest.Id);
+                var provider = ((Grid)details.Content).Children.OfType<TextBox>().Single(box => Grid.GetRow(box) == 2);
+                Assert.AreEqual(ProviderDisplayNames.Dmdata, provider.Text);
+            }, testCaseLibrary: library);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static void AssertExpanderHeaderUsesLightText(Expander expander)
     {
         expander.ApplyTemplate();
@@ -1559,14 +1605,15 @@ public sealed partial class Phase6ViewModelTests
     }
 
     private static void InspectControlWindow(
-        AppSettings settings, Action<ControlWindow> inspect, IEventSource? source = null)
+        AppSettings settings, Action<ControlWindow> inspect, IEventSource? source = null, ITestCaseLibrary? testCaseLibrary = null)
     {
         AppSettings isolated = settings with
         {
             Obs = settings.Obs with { Enabled = false, BrowserSourceSyncEnabled = false },
         };
         var window = new ControlWindow(CreateServices(
-            ProviderConnectionState.Stopped, suppliedSettings: isolated, suppliedEventSource: source));
+            ProviderConnectionState.Stopped, suppliedSettings: isolated, suppliedEventSource: source,
+            testCaseLibrary: testCaseLibrary));
         try
         {
             inspect(window);
