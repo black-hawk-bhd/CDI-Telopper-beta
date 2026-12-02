@@ -132,6 +132,8 @@ public sealed class EventSignatureBuilder : IEventSignatureBuilder
             writer.WriteString("condition", area.FirstHeight?.Condition ?? string.Empty);
             WriteNullableDateTime(writer, "arrivalTime", area.FirstHeight?.ArrivalTime);
             writer.WriteString("heightDescription", area.MaximumHeight?.Description ?? string.Empty);
+            if (!string.IsNullOrWhiteSpace(area.MaximumHeight?.Condition))
+                writer.WriteString("heightCondition", area.MaximumHeight.Condition);
             WriteNullableNumber(writer, "heightMeters", area.MaximumHeight?.ValueMeters);
             WriteNullableDateTime(writer, "observedAt", area.MaximumHeight?.ObservedAt);
             writer.WriteEndObject();

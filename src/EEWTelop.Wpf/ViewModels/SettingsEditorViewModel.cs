@@ -66,6 +66,7 @@ public sealed class SettingsEditorViewModel : ObservableObject
     private bool _showLowIntensityPointsInStrongQuakes;
     private bool _hideNonJmaIntensityStations;
     private double _pageDurationSeconds;
+    private bool _use12HourSubtitleTime;
     private SubtitleImageEditor _selectedSubtitleImage;
     private bool _showTsunamiForecast;
     private bool _showTsunamiDowngradeGradeBadge;
@@ -242,6 +243,7 @@ public sealed class SettingsEditorViewModel : ObservableObject
         _showLowIntensityPointsInStrongQuakes = settings.Display.ShowLowIntensityPointsInStrongQuakes;
         _hideNonJmaIntensityStations = settings.Display.HideNonJmaIntensityStations;
         _pageDurationSeconds = settings.Display.PageDurationSeconds;
+        _use12HourSubtitleTime = settings.Display.Use12HourSubtitleTime;
         TelegramPageDurations = TelegramPageDurationOptions.All
             .Select(option => new TelegramPageDurationViewModel(
                 option, settings.Display.TelegramPageDurationSeconds?.GetValueOrDefault(option.Key) ?? 0))
@@ -719,6 +721,7 @@ public sealed class SettingsEditorViewModel : ObservableObject
     public bool ShowLowIntensityPointsInStrongQuakes { get => _showLowIntensityPointsInStrongQuakes; set => SetProperty(ref _showLowIntensityPointsInStrongQuakes, value); }
     public bool HideNonJmaIntensityStations { get => _hideNonJmaIntensityStations; set => SetProperty(ref _hideNonJmaIntensityStations, value); }
     public double PageDurationSeconds { get => _pageDurationSeconds; set => SetProperty(ref _pageDurationSeconds, value); }
+    public bool Use12HourSubtitleTime { get => _use12HourSubtitleTime; set => SetProperty(ref _use12HourSubtitleTime, value); }
     public IReadOnlyList<TelegramPageDurationViewModel> TelegramPageDurations { get; }
     public IReadOnlyList<SubtitleImageEditor> SubtitleImages { get; }
     public SubtitleImageEditor SelectedSubtitleImage
@@ -988,6 +991,7 @@ public sealed class SettingsEditorViewModel : ObservableObject
                 SubtitleImages = SubtitleImages.Where(static row => row.HasImage)
                     .ToDictionary(static row => row.Kind, static row => row.ToSettings()),
                 HideNormalInformationBadges = HideNormalInformationBadges,
+                Use12HourSubtitleTime = Use12HourSubtitleTime,
                 ShowTsunamiForecast = ShowTsunamiForecast,
                 ShowTsunamiDowngradeGradeBadge = ShowTsunamiDowngradeGradeBadge,
                 OmitScalePromptCautionWhenTsunamiWarningActive = OmitScalePromptCautionWhenTsunamiWarningActive,
@@ -1466,6 +1470,7 @@ public sealed class SettingsEditorViewModel : ObservableObject
     {
         DisplaySettings defaults = AppSettings.CreateDefault().Display;
         PageDurationSeconds = defaults.PageDurationSeconds;
+        Use12HourSubtitleTime = defaults.Use12HourSubtitleTime;
         foreach (TelegramPageDurationViewModel row in TelegramPageDurations)
         {
             row.Seconds = 0;

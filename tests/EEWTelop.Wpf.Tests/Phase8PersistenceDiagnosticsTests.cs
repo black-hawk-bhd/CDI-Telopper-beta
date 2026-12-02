@@ -158,6 +158,7 @@ public sealed class Phase8PersistenceDiagnosticsTests
             Display = AppSettings.CreateDefault().Display with
             {
                 PageDurationSeconds = 7.5,
+                Use12HourSubtitleTime = true,
                 TelegramPageDurationSeconds = new() { ["VXSE51"] = 2.5, ["VXSE53"] = 8.5 },
                 SubtitleImages = new() { [EventKind.Quake] = new("logo.png", logoPng, 50, 75, 120) },
                 FontScale = 1.25,
@@ -221,6 +222,7 @@ public sealed class Phase8PersistenceDiagnosticsTests
         Assert.AreEqual("wss://api.p2pquake.net/v2/ws", actual.Provider.WebSocketUrl);
         Assert.AreEqual("https://api.p2pquake.net/v2", actual.Provider.RestBaseUrl);
         Assert.AreEqual(7.5, actual.Display.PageDurationSeconds);
+        Assert.IsTrue(new SettingsEditorViewModel(actual).Use12HourSubtitleTime);
         Assert.AreEqual(1, actual.Display.FontScale);
         Assert.AreEqual(0, actual.Display.LetterSpacingEm);
         Assert.AreEqual(1, actual.Display.LineSpacing);
@@ -600,6 +602,7 @@ public sealed class Phase8PersistenceDiagnosticsTests
         Assert.AreEqual(27, actual.Display.AutoHideSeconds);
         Assert.AreEqual(27, actual.Display.EewAutoHideSeconds);
         Assert.AreEqual(3.5, actual.Display.PageDurationSeconds);
+        Assert.IsFalse(actual.Display.Use12HourSubtitleTime);
         Assert.IsEmpty(actual.Display.TelegramPageDurationSeconds);
 
         await store.SaveAsync(actual);

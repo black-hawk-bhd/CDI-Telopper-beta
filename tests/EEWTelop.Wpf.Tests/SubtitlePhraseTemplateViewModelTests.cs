@@ -39,23 +39,24 @@ public sealed class SubtitlePhraseTemplateViewModelTests
     }
 
     [TestMethod]
-    public void TsunamiDowngradeNoteSuffixCanBeEditedSavedAndReset()
+    [DataRow("tsunami.warning.downgrade.suffix", "から切り替えられました。", "から変更になりました。")]
+    [DataRow("quake.scale-prompt.summary", "震度３以上の地震がありました", "最大震度{最大震度}を観測しました")]
+    public void EventSpecificPhrasesCanBeEditedSavedAndReset(string id, string initialText, string customText)
     {
-        const string id = "tsunami.warning.downgrade.suffix";
         var defaults = AppSettings.CreateDefault();
         var editor = new SettingsEditorViewModel(defaults);
         var dialog = new SubtitlePhraseTemplateViewModel(editor.SubtitlePhraseOverrides);
         var phrase = dialog.Phrases.Single(item => item.Id == id);
-        Assert.AreEqual("から切り替えられました。", phrase.Text);
+        Assert.AreEqual(initialText, phrase.Text);
 
-        phrase.Text = "から変更になりました。";
+        phrase.Text = customText;
         editor.SetSubtitlePhraseOverrides(dialog.BuildOverrides());
         AppSettings saved = JsonSettingsStore.NormalizeDocument(editor.ToSettings(defaults));
         var restored = new SubtitlePhraseTemplateViewModel(saved.Display.SubtitlePhraseOverrides);
-        Assert.AreEqual("から変更になりました。", restored.Phrases.Single(item => item.Id == id).Text);
+        Assert.AreEqual(customText, restored.Phrases.Single(item => item.Id == id).Text);
 
         restored.ResetAll();
-        Assert.AreEqual("から切り替えられました。", restored.Phrases.Single(item => item.Id == id).Text);
+        Assert.AreEqual(initialText, restored.Phrases.Single(item => item.Id == id).Text);
         Assert.IsFalse(restored.BuildOverrides().ContainsKey(id));
     }
 

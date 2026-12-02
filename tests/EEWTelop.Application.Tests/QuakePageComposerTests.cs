@@ -61,7 +61,9 @@ public sealed class QuakePageComposerTests
     }
 
     [TestMethod]
-    public void ScalePromptUsesSafePageOrderAndCheckingOverride()
+    [DataRow(false, "12時34分頃")]
+    [DataRow(true, "午後0時34分頃")]
+    public void ScalePromptUsesSafePageOrderAndCheckingOverride(bool use12HourTime, string time)
     {
         QuakeEvent quake = DisplayEventFactory.CreateQuake(
             QuakeIssueType.ScalePrompt,
@@ -71,21 +73,45 @@ public sealed class QuakePageComposerTests
             depth: null,
             magnitude: null);
 
-        DisplayProgram program = Compose(quake);
+        DisplayProgram program = _composer.Compose(quake,
+            DisplayEventFactory.Settings with { Use12HourSubtitleTime = use12HourTime });
 
         Assert.AreEqual(3, program.Pages.Count);
         DisplayBlock summary = ContentBlocks(program.Pages[0]).Single();
         Assert.AreEqual(
-            "12時34分頃　震度３以上の地震がありました",
+            $"{time}　震度３以上の地震がありました",
             summary.PrimaryText);
         Assert.AreEqual(string.Empty, summary.SecondaryText);
         Assert.AreEqual(
-            "12時34分頃　震度３以上の地震がありました",
+            $"{time}　震度３以上の地震がありました",
             program.Pages[0].AccessibleText);
         Assert.AreEqual("念のため津波に注意してください。", program.Pages[1].Blocks[0].PrimaryText);
         Assert.DoesNotContain("津波の有無を調査中", program.Pages[1].AccessibleText);
         Assert.AreEqual("震度4", ContentBlocks(program.Pages[2])[0].Badge);
         Assert.DoesNotContain("固定震源", program.Pages[0].AccessibleText);
+    }
+
+    [TestMethod]
+    [DataRow(JmaScale.Four, "震度3以上の揺れを観測しました", "12時34分頃　震度3以上の揺れを観測しました")]
+    [DataRow(JmaScale.FiveLower, "最大震度{最大震度}を観測しました", "12時34分頃　最大震度5弱を観測しました")]
+    [DataRow(JmaScale.Unknown, "最大震度{最大震度}を観測しました", "12時34分頃　震度３以上の地震がありました")]
+    [DataRow(JmaScale.FiveLowerOrMore, "最大震度{最大震度}を観測しました", "12時34分頃　震度３以上の地震がありました")]
+    [DataRow(JmaScale.Four, "", "12時34分頃")]
+    public void ScalePromptCanCustomizeSummaryAfterTheTime(
+        JmaScale scale, string template, string expected)
+    {
+        QuakeEvent quake = DisplayEventFactory.CreateQuake(
+            QuakeIssueType.ScalePrompt, [DisplayEventFactory.Point(1, scale)], DomesticTsunami.Checking);
+        DisplaySettings settings = DisplayEventFactory.Settings with
+        {
+            SubtitlePhraseOverrides = new() { ["quake.scale-prompt.summary"] = template },
+        };
+
+        DisplayProgram program = _composer.Compose(quake, settings);
+
+        Assert.AreEqual(expected, ContentBlocks(program.Pages[0]).Single().PrimaryText);
+        Assert.AreEqual(expected, program.Pages[0].AccessibleText);
+        Assert.AreEqual("念のため津波に注意してください。", ContentBlocks(program.Pages[1]).Single().PrimaryText);
     }
 
     [TestMethod]

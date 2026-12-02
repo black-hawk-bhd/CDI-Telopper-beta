@@ -667,6 +667,9 @@
                                                   SelectedValue="{Binding Settings.FontFamilyName}"
                                                   SelectedValuePath="Name" DisplayMemberPath="DisplayName"
                                                   AutomationProperties.Name="字幕フォント" />
+                                        <CheckBox Content="字幕の時刻を午前・午後で表示（12時間表記）"
+                                                  IsChecked="{Binding Settings.Use12HourSubtitleTime}"
+                                                  ToolTip="保存後に作る字幕で、13時20分頃を午後1時20分頃と表示します。オフでは24時間表記です。" />
                                         <TextBlock Text="ページ秒数（1.0〜30.0 / 0.5刻み）" Foreground="{StaticResource MutedBrush}" />
                                         <TextBox Text="{Binding Settings.PageDurationSeconds}"
                                                  ToolTip="電文別に秒数を指定していないときに使う、1ページあたりの表示時間です。" />

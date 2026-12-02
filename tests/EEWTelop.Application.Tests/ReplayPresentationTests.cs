@@ -37,14 +37,16 @@ public sealed class ReplayPresentationTests
     }
 
     [TestMethod]
-    public void ReplayNoticeIsSeparateFinalPageWithJstAnnouncementTime()
+    [DataRow(false, "01時02分")]
+    [DataRow(true, "午前1時02分")]
+    public void ReplayNoticeIsSeparateFinalPageWithJstAnnouncementTime(bool use12HourTime, string time)
     {
         DisplayProgram source = CreateProgram();
         var options = AppSettings.CreateDefault().History with { AppendIssuedAtPage = true };
         DateTimeOffset announced = new(2026, 10, 20, 16, 2, 0, TimeSpan.Zero);
-        DisplayProgram result = ReplayPresentation.Apply(source, options, announced, true);
+        DisplayProgram result = ReplayPresentation.Apply(source, options, announced, isReplay: true, use12HourTime);
         Assert.HasCount(2, result.Pages);
-        Assert.AreEqual("これは10月21日01時02分発表の情報です", result.Pages[^1].AccessibleText);
+        Assert.AreEqual($"これは10月21日{time}発表の情報です", result.Pages[^1].AccessibleText);
         Assert.AreEqual(2, result.Pages[^1].Index);
         Assert.AreSame(source.Pages[0].Blocks, result.Pages[0].Blocks);
         Assert.HasCount(1, result.Pages[1].Blocks);

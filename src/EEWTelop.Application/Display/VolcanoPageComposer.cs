@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using EEWTelop.Application.Configuration;
+using EEWTelop.Application.Formatting;
 using EEWTelop.Domain.Events;
 
 namespace EEWTelop.Application.Display;
@@ -7,7 +9,7 @@ internal static partial class VolcanoPageComposer
 {
     private const int LinesPerPage = 3;
 
-    public static DisplayProgram Compose(VolcanoEvent volcano)
+    public static DisplayProgram Compose(VolcanoEvent volcano, DisplaySettings settings)
     {
         string badge = GetBadge(volcano);
         string style = volcano.InformationType == VolcanoInformationType.EruptionFlash
@@ -52,7 +54,7 @@ internal static partial class VolcanoPageComposer
         {
             string headline = TrimHeadlineDecoration(
                 SplitSentences(volcano.Headline).FirstOrDefault() ?? string.Empty);
-            string occurrence = FormatEventTime(volcano);
+            string occurrence = FormatEventTime(volcano, settings.Use12HourSubtitleTime);
             string primary = !string.IsNullOrWhiteSpace(headline)
                 ? $"{occurrence}{headline}"
                 : !string.IsNullOrWhiteSpace(volcano.VolcanoName)
@@ -169,18 +171,17 @@ internal static partial class VolcanoPageComposer
         return true;
     }
 
-    private static string FormatEventTime(VolcanoEvent volcano)
+    private static string FormatEventTime(VolcanoEvent volcano, bool use12HourTime)
     {
         if (volcano.EventTime is not DateTimeOffset eventTime)
         {
             return string.Empty;
         }
 
-        string formatted = volcano.EventTimePrecision.Contains("Thh:mm", StringComparison.Ordinal)
-            ? PageComposerSupport.FormatJapanTime(eventTime)
-            : volcano.EventTimePrecision.EndsWith("Thh", StringComparison.Ordinal)
-                ? $"{eventTime:HH時}"
-                : PageComposerSupport.FormatJapanTime(eventTime);
+        bool hourOnly = volcano.EventTimePrecision.EndsWith("Thh", StringComparison.Ordinal);
+        string formatted = hourOnly
+            ? SubtitleTimeFormatter.Format(eventTime, use12HourTime, includeMinutes: false)
+            : PageComposerSupport.FormatJapanTime(eventTime, use12HourTime);
         return $"{formatted}{(volcano.EventTimeIsApproximate ? "頃" : string.Empty)}　";
     }
 

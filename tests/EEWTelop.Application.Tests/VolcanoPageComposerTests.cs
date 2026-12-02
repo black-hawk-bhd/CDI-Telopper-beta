@@ -87,18 +87,22 @@ public sealed class VolcanoPageComposerTests
     }
 
     [TestMethod]
-    public void EruptionFlashUsesApproximateMarkerFromEventDateTime()
+    [DataRow(false, "15時29分頃")]
+    [DataRow(true, "午後3時29分頃")]
+    public void EruptionFlashUsesApproximateMarkerFromEventDateTime(bool use12HourTime, string time)
     {
-        DisplayProgram program = Compose(CreateVolcano(
+        VolcanoEvent volcano = CreateVolcano(
             VolcanoInformationType.EruptionFlash,
             VolcanoAlertLevel.Unknown,
             string.Empty,
             IssuedAt.AddMinutes(-1),
             headline: "御嶽山で噴火が発生したもよう",
             activity: string.Empty,
-            eventTimeIsApproximate: true));
+            eventTimeIsApproximate: true);
+        DisplayProgram program = new PageComposer().Compose(volcano,
+            DisplayEventFactory.Settings with { Use12HourSubtitleTime = use12HourTime });
 
-        Assert.Contains("15時29分頃", program.Pages[0].AccessibleText);
+        Assert.Contains(time, program.Pages[0].AccessibleText);
     }
 
     [TestMethod]

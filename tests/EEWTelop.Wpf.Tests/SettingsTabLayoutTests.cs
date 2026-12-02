@@ -105,6 +105,7 @@ public sealed class SettingsTabLayoutTests
             ("フィルター", "IsChecked", "{Binding Settings.ShowSubsequentEarthquakeAdvisory}"),
             ("フィルター", "Command", "{Binding ResetFilterSettingsCommand}"),
             ("表示", "Text", "{Binding Settings.PageDurationSeconds}"),
+            ("表示", "IsChecked", "{Binding Settings.Use12HourSubtitleTime}"),
             ("表示", "ItemsSource", "{Binding Settings.TelegramPageDurations}"),
             ("表示", "IsChecked", "{Binding Settings.SeparateIntensityPagesByScale}"),
             ("表示", "IsChecked", "{Binding Settings.LimitActiveWeatherAreaRowsToTwo}"),

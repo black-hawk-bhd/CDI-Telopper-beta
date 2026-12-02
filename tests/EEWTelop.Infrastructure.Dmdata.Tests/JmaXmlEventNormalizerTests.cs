@@ -2294,9 +2294,12 @@ public sealed class JmaXmlEventNormalizerTests
     }
 
     [TestMethod]
-    public void Vtse51SeparatesForecastStationPredictionAndCoastalObservation()
+    [DataRow("")]
+    [DataRow("欠測")]
+    public void Vtse51SeparatesForecastStationPredictionAndCoastalObservation(string reportedStatus)
     {
-        const string xml = """
+        string statusElement = reportedStatus.Length > 0 ? $"<Condition>{reportedStatus}</Condition>" : string.Empty;
+        string xml = $$"""
             <Report uuid="20260811010000_0_VTSE51_010000"
                     xmlns:jmx_eb="http://xml.kishou.go.jp/jmaxml1/elementBasis1/">
               <Control><Title>津波情報</Title><Status>通常</Status><PublishingOffice>気象庁</PublishingOffice></Control>
@@ -2318,6 +2321,7 @@ public sealed class JmaXmlEventNormalizerTests
                     <FirstHeight><ArrivalTime>2026-08-11T01:32:00+09:00</ArrivalTime><Initial>押し</Initial></FirstHeight>
                     <MaxHeight>
                       <DateTime>2026-08-11T01:38:00+09:00</DateTime>
+                      {{statusElement}}
                       <jmx_eb:TsunamiHeight unit="m" condition="上昇中" description="１．２ｍ">1.2</jmx_eb:TsunamiHeight>
                     </MaxHeight>
                   </Station>
@@ -2355,13 +2359,14 @@ public sealed class JmaXmlEventNormalizerTests
         Assert.AreEqual("押し", observation.FirstHeight?.Condition);
         Assert.AreEqual("１．２ｍ", observation.MaximumHeight?.Description);
         Assert.AreEqual(1.2, observation.MaximumHeight?.ValueMeters);
-        Assert.AreEqual("上昇中", observation.MaximumHeight?.Condition);
+        string expectedCondition = reportedStatus.Length > 0 ? $"上昇中　{reportedStatus}" : "上昇中";
+        Assert.AreEqual(expectedCondition, observation.MaximumHeight?.Condition);
         DisplayProgram display = new PageComposer().Compose(
             tsunami,
             AppSettings.CreateDefault().Display);
         Assert.IsTrue(display.Pages
             .SelectMany(static page => page.Blocks)
-            .Any(static block => block.SecondaryText == "〔01時38分 押し １．２ｍ 上昇中〕"));
+            .Any(block => block.SecondaryText == $"〔01時38分 押し １．２ｍ {expectedCondition}〕"));
         Assert.AreEqual(
             DateTimeOffset.Parse("2026-08-11T01:09:00+09:00", CultureInfo.InvariantCulture),
             tsunami.ObservationAsOf);

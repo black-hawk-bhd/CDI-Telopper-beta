@@ -994,6 +994,7 @@ public sealed partial class Phase6ViewModelTests
             FilterEew = false,
             FilterWeatherAdvisories = true,
             PageDurationSeconds = 20,
+            Use12HourSubtitleTime = true,
             ProductionReplayEewEnabled = true,
             ProductionReplayEewRepeatCount = 99,
             Width = 1280,
@@ -1019,6 +1020,7 @@ public sealed partial class Phase6ViewModelTests
         Assert.AreEqual(string.Empty, editor.DmdataCredential);
         Assert.AreEqual(string.Empty, editor.AxisAccessToken);
         Assert.AreEqual(20, editor.PageDurationSeconds);
+        Assert.IsTrue(editor.ToSettings(defaults).Display.Use12HourSubtitleTime);
 
         editor.ResetFilterSettings();
         Assert.AreEqual(defaults.Filter.Eew, editor.FilterEew);
@@ -1030,6 +1032,7 @@ public sealed partial class Phase6ViewModelTests
 
         editor.ResetDisplaySettings();
         Assert.AreEqual(defaults.Display.PageDurationSeconds, editor.PageDurationSeconds);
+        Assert.IsFalse(editor.Use12HourSubtitleTime);
         Assert.IsEmpty(editor.SubtitlePhraseOverrides);
 
         editor.ResetProductionReplaySettings();

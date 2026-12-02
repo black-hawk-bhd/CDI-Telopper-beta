@@ -36,6 +36,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <DockPanel>
                                         <TextBlock Text="{Binding Category}"
@@ -51,6 +52,18 @@
                                     <TextBlock Grid.Row="2"
                                                Text="{Binding DefaultText, StringFormat=初期文: {0}}"
                                                Foreground="#FF8FA8BC" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="3" Text="{Binding HelpText}"
+                                               Foreground="#FFB9CCDD" TextWrapping="Wrap" Margin="0,4,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HelpText}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </Grid>
                             </Border>
                         </DataTemplate>

@@ -4,11 +4,11 @@ English | [日本語](README.md)
 
 **Comprehensive Disaster Information Telopper (CDI-Telopper)** is a Windows application that receives earthquake early warnings and reports on earthquakes, tsunamis, weather, and volcanic activity. It sends captions and notification sounds to OBS.
 
-The current public release is **2.0.0-beta.79** (December 1, 2026). This is a development beta. Before using it in a live broadcast, thoroughly test reception, reconnection, OBS output, audio, cancellations, and the lifting of warnings and advisories in your own environment. Do not rely on this application as your sole source for safety decisions. Always confirm critical information through official sources such as the Japan Meteorological Agency (JMA).
+The current public release is **2.0.0-beta.80** (December 2, 2026). This is a development beta. Before using it in a live broadcast, thoroughly test reception, reconnection, OBS output, audio, cancellations, and the lifting of warnings and advisories in your own environment. Do not rely on this application as your sole source for safety decisions. Always confirm critical information through official sources such as the Japan Meteorological Agency (JMA).
 
-- [Download 2.0.0-beta.79](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.79)
-- [English user guide](docs/USER_GUIDE_EN.md) / [Japanese beta.79 upgrade guide](README_CDI-Telopper_2.0.0-beta.79.txt)
-- [Release history from beta.64 to beta.79](#release-history) / [Japanese beta.79 release notes](RELEASE_NOTES_2.0.0-beta.79.md)
+- [Download 2.0.0-beta.80](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.80)
+- [English user guide](docs/USER_GUIDE_EN.md) / [Japanese beta.80 upgrade guide](README_CDI-Telopper_2.0.0-beta.80.txt)
+- [Release history from beta.64 to beta.80](#release-history) / [Japanese beta.80 release notes](RELEASE_NOTES_2.0.0-beta.80.md)
 - [Build from source](SOURCE_BUILD.md)
 
 ## Main features
@@ -32,7 +32,9 @@ The current public release is **2.0.0-beta.79** (December 1, 2026). This is a de
 
 ## Release history
 
-### beta.64–beta.79
+### beta.64–beta.80
+
+beta.80 adds an editable opening sentence for seismic intensity bulletins and optional 12-hour time in captions. Tsunami observation captions use the observation time and maximum wave conditions reported in the current bulletin. [Japanese release notes](RELEASE_NOTES_2.0.0-beta.80.md)
 
 beta.79 fixes an error when the test library refreshes after reimporting training XML. [Japanese release notes](RELEASE_NOTES_2.0.0-beta.79.md)
 
@@ -268,10 +270,10 @@ The script restores dependencies, builds every project in the Release configurat
 To create distributable packages, run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.79
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.80
 ```
 
-Starting with beta.75, each release includes a self-contained single-EXE ZIP and a lightweight ZIP. The ZIP files, `version.json`, and `SHA256SUMS.txt` are written to `artifacts\release\2.0.0-beta.79\win-x64`. [Source build details](SOURCE_BUILD.md)
+Starting with beta.75, each release includes a self-contained single-EXE ZIP and a lightweight ZIP. The ZIP files, `version.json`, and `SHA256SUMS.txt` are written to `artifacts\release\2.0.0-beta.80\win-x64`. [Source build details](SOURCE_BUILD.md)
 
 ## External API integration: terms and disclaimer
 

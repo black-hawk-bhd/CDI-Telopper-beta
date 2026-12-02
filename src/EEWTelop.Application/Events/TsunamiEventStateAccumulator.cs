@@ -131,10 +131,6 @@ public sealed class TsunamiEventStateAccumulator
             }
 
             ApplyIncoming(entry.Areas, incoming);
-            if (incoming.ObservationAsOf is { } observationAsOf)
-            {
-                entry.ObservationAsOf = observationAsOf;
-            }
 
             TsunamiArea[] mergedAreas = entry.Areas.Values
                 .OrderBy(static area => area.Role)
@@ -150,7 +146,7 @@ public sealed class TsunamiEventStateAccumulator
                 mergedAreas,
                 isCancelled: false,
                 incoming.ExpireAt,
-                entry.ObservationAsOf,
+                incoming.ObservationAsOf,
                 incoming.Headline,
                 incoming.Comment)
             {
@@ -292,7 +288,5 @@ public sealed class TsunamiEventStateAccumulator
         public LinkedListNode<string> KeyNode { get; } = keyNode;
 
         public Dictionary<string, TsunamiArea> Areas { get; } = new(StringComparer.Ordinal);
-
-        public DateTimeOffset? ObservationAsOf { get; set; }
     }
 }

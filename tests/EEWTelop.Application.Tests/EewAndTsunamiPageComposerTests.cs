@@ -318,7 +318,10 @@ public sealed class EewAndTsunamiPageComposerTests
     }
 
     [TestMethod]
-    public void Vtse51CreatesSeparateForecastPredictionAndObservationPages()
+    [DataRow(false, "01時", "02時")]
+    [DataRow(true, "午前1時", "午前2時")]
+    public void Vtse51CreatesSeparateForecastPredictionAndObservationPages(
+        bool use12HourTime, string firstHour, string highTideHour)
     {
         DateTimeOffset issuedAt = new(2026, 8, 11, 1, 10, 0, TimeSpan.FromHours(9));
         TsunamiArea[] areas =
@@ -355,29 +358,32 @@ public sealed class EewAndTsunamiPageComposerTests
             },
         ];
 
-        DisplayProgram program = Compose(DisplayEventFactory.CreateTsunami(
+        TsunamiEvent tsunami = DisplayEventFactory.CreateTsunami(
             areas,
             sourceMode: SourceMode.HistoryRehearsal,
             rawType: "VTSE51",
-            observationAsOf: issuedAt.AddMinutes(-1)));
+            observationAsOf: issuedAt.AddMinutes(-1));
+        DisplayProgram program = new PageComposer().Compose(tsunami,
+            DisplayEventFactory.Settings with { Use12HourSubtitleTime = use12HourTime });
 
         Assert.HasCount(5, program.Pages);
         Assert.AreEqual("津波観測情報", ContentBlocks(program.Pages[0])[0].Badge);
         Assert.AreEqual(
-            "01時09分現在の津波観測値をお知らせします",
+            $"{firstHour}09分現在の津波観測値をお知らせします",
             ContentBlocks(program.Pages[0])[0].PrimaryText);
         Assert.HasCount(1, ContentBlocks(program.Pages[0]));
         Assert.AreEqual("津波警報", ContentBlocks(program.Pages[1])[0].Badge);
         Assert.AreEqual("現在、津波警報を発表中です", ContentBlocks(program.Pages[1])[0].PrimaryText);
         Assert.AreEqual("津波観測情報", ContentBlocks(program.Pages[2])[0].Badge);
         Assert.AreEqual(
-            "〔01時42分 押し １．２ｍ〕",
+            $"〔{firstHour}42分 押し １．２ｍ〕",
             ContentBlocks(program.Pages[2])[0].SecondaryText);
         Assert.AreEqual("津波到達予想", ContentBlocks(program.Pages[3])[0].Badge);
         Assert.AreEqual(
-            "〔到達 01時35分 満潮 02時15分〕",
+            $"〔到達 {firstHour}35分 満潮 {highTideHour}15分〕",
             ContentBlocks(program.Pages[3])[0].SecondaryText);
         Assert.AreEqual("津波警報", ContentBlocks(program.Pages[4])[0].Badge);
+        Assert.AreEqual($"〔{firstHour}30分 ３ｍ〕", ContentBlocks(program.Pages[4])[0].SecondaryText);
     }
 
     [TestMethod]

@@ -32,7 +32,7 @@ public sealed class TsunamiEventStateAccumulatorTests
             minute: 3);
 
         accumulator.Merge(vtse41);
-        accumulator.Merge(vtse51);
+        TsunamiEvent coastal = accumulator.Merge(vtse51);
         TsunamiEvent merged = accumulator.Merge(vtse52);
 
         Assert.HasCount(4, merged.Areas);
@@ -49,7 +49,8 @@ public sealed class TsunamiEventStateAccumulatorTests
             merged.Areas.Single(static area =>
                 area.Role == TsunamiInformationRole.ForecastArea).Grade,
             "VTSE51内の重複する予報情報でVTSE41の警報状態を上書きしないこと。");
-        Assert.AreEqual(IssuedAt.AddMinutes(1), merged.ObservationAsOf);
+        Assert.AreEqual(IssuedAt.AddMinutes(1), coastal.ObservationAsOf);
+        Assert.IsNull(merged.ObservationAsOf, "沿岸の基準時刻を沖合の観測に引き継がないこと。");
     }
 
     [TestMethod]

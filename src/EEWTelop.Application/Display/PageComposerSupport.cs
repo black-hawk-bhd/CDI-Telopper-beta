@@ -1,5 +1,5 @@
-using System.Globalization;
 using EEWTelop.Application.Configuration;
+using EEWTelop.Application.Formatting;
 using EEWTelop.Domain.Events;
 
 namespace EEWTelop.Application.Display;
@@ -10,8 +10,6 @@ internal sealed record PageDraft(
 
 internal static class PageComposerSupport
 {
-    private static readonly TimeSpan JapanStandardTimeOffset = TimeSpan.FromHours(9);
-
     public static DisplayProgram CreateProgram(
         DisasterEvent disasterEvent,
         OverlayPriority priority,
@@ -51,8 +49,8 @@ internal static class PageComposerSupport
         };
     }
 
-    public static string FormatJapanTime(DateTimeOffset value) =>
-        value.ToOffset(JapanStandardTimeOffset).ToString("HH時mm分", CultureInfo.InvariantCulture);
+    public static string FormatJapanTime(DateTimeOffset value, bool use12HourTime) =>
+        SubtitleTimeFormatter.FormatJapanTime(value, use12HourTime);
 
     public static bool IsTelegramCancellation(IssueInfo issue) =>
         issue.InformationType?.Contains("取消", StringComparison.Ordinal) == true;

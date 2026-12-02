@@ -64,6 +64,7 @@ internal static class TsunamiPageComposer
             .ToArray();
         bool hasObservations = coastalObservations.Length > 0 || offshoreObservations.Length > 0;
         bool isObservationTelegram = tsunami.Issue.RawType is "VTSE51" or "VTSE52";
+        bool use12HourTime = settings.Use12HourSubtitleTime;
         if (!isObservationTelegram)
         {
             pages.AddRange(BuildWarningDowngradePages(forecastAreas, settings));
@@ -78,7 +79,7 @@ internal static class TsunamiPageComposer
             hasObservations &&
             tsunami.ObservationAsOf is { } observationAsOf)
         {
-            pages.Add(BuildObservationSummaryPage(observationAsOf));
+            pages.Add(BuildObservationSummaryPage(observationAsOf, use12HourTime));
             if (BuildActiveWarningBlock(forecastAreas) is { } warningBlock)
             {
                 pages.Add(new PageDraft([warningBlock]));
@@ -87,9 +88,9 @@ internal static class TsunamiPageComposer
 
         if (isObservationTelegram)
         {
-            AddObservationPages(pages, coastalObservations, offshoreObservations);
-            AddArrivalForecastPages(pages, tsunami);
-            pages.AddRange(BuildForecastAreaPages(forecastAreas));
+            AddObservationPages(pages, coastalObservations, offshoreObservations, use12HourTime);
+            AddArrivalForecastPages(pages, tsunami, use12HourTime);
+            pages.AddRange(BuildForecastAreaPages(forecastAreas, use12HourTime));
         }
         else
         {
@@ -101,9 +102,9 @@ internal static class TsunamiPageComposer
                 pages.Add(introductionPage);
             }
 
-            pages.AddRange(BuildForecastAreaPages(forecastAreas));
-            AddArrivalForecastPages(pages, tsunami);
-            AddObservationPages(pages, coastalObservations, offshoreObservations);
+            pages.AddRange(BuildForecastAreaPages(forecastAreas, use12HourTime));
+            AddArrivalForecastPages(pages, tsunami, use12HourTime);
+            AddObservationPages(pages, coastalObservations, offshoreObservations, use12HourTime);
         }
 
         bool persistent = tsunami.SourceMode == SourceMode.Production && pages.Count > 0;
@@ -174,30 +175,29 @@ internal static class TsunamiPageComposer
     private static void AddObservationPages(
         List<PageDraft> pages,
         IEnumerable<TsunamiArea> coastalObservations,
-        IEnumerable<TsunamiArea> offshoreObservations)
+        IEnumerable<TsunamiArea> offshoreObservations,
+        bool use12HourTime)
     {
         pages.AddRange(BuildDetailPages(
             coastalObservations,
             TsunamiInformationRole.CoastalObservation,
-            "津波観測情報"));
+            "津波観測情報", use12HourTime));
         pages.AddRange(BuildDetailPages(
             offshoreObservations,
             TsunamiInformationRole.OffshoreObservation,
-            "津波観測情報"));
+            "津波観測情報", use12HourTime));
     }
 
-    private static void AddArrivalForecastPages(List<PageDraft> pages, TsunamiEvent tsunami) =>
+    private static void AddArrivalForecastPages(List<PageDraft> pages, TsunamiEvent tsunami, bool use12HourTime) =>
         pages.AddRange(BuildDetailPages(
             GetPendingStationForecasts(tsunami),
             TsunamiInformationRole.StationForecast,
-            "津波到達予想"));
+            "津波到達予想", use12HourTime));
 
     private static PageDraft BuildObservationSummaryPage(
-        DateTimeOffset observationAsOf)
+        DateTimeOffset observationAsOf, bool use12HourTime)
     {
-        string referenceTime = observationAsOf
-            .ToOffset(TimeSpan.FromHours(9))
-            .ToString("HH時mm分", CultureInfo.InvariantCulture);
+        string referenceTime = PageComposerSupport.FormatJapanTime(observationAsOf, use12HourTime);
         var blocks = new List<DisplayBlock>(1)
         {
             new(
@@ -241,7 +241,7 @@ internal static class TsunamiPageComposer
             condition.Contains("既に到達", StringComparison.Ordinal);
     }
 
-    private static List<PageDraft> BuildForecastAreaPages(TsunamiArea[] areas)
+    private static List<PageDraft> BuildForecastAreaPages(TsunamiArea[] areas, bool use12HourTime)
     {
         var pages = new List<PageDraft>((areas.Length + AreasPerPage - 1) / AreasPerPage);
         foreach (TsunamiGrade grade in GradeOrder)
@@ -256,8 +256,8 @@ internal static class TsunamiPageComposer
                     TsunamiArea area = items[index];
                     blocks[index] = new DisplayBlock(
                         index == 0 ? GetGradeLabel(area.Grade) : string.Empty,
-                        string.IsNullOrWhiteSpace(area.Name) ? "予報区不明" : area.Name,
-                        BuildForecastNote(area),
+                        area.Name,
+                        BuildForecastNote(area, use12HourTime),
                         DisplayStyleTokens.Tsunami);
                 }
 
@@ -271,7 +271,8 @@ internal static class TsunamiPageComposer
     private static IEnumerable<PageDraft> BuildDetailPages(
         IEnumerable<TsunamiArea> source,
         TsunamiInformationRole role,
-        string badge)
+        string badge,
+        bool use12HourTime)
     {
         TsunamiArea[] areas = source
             .Where(area => area.Role == role)
@@ -286,7 +287,7 @@ internal static class TsunamiPageComposer
                 blocks[index] = new DisplayBlock(
                     index == 0 ? badge : string.Empty,
                     area.Name,
-                    BuildDetailNote(area),
+                    BuildDetailNote(area, use12HourTime),
                     DisplayStyleTokens.Tsunami);
             }
 
@@ -316,7 +317,7 @@ internal static class TsunamiPageComposer
         _ => "津波情報",
     };
 
-    private static string BuildForecastNote(TsunamiArea area)
+    private static string BuildForecastNote(TsunamiArea area, bool use12HourTime)
     {
         var parts = new List<string>(2);
         if (area.FirstHeight is not null)
@@ -327,7 +328,7 @@ internal static class TsunamiPageComposer
             }
             else if (area.FirstHeight.ArrivalTime is DateTimeOffset arrivalTime)
             {
-                parts.Add(PageComposerSupport.FormatJapanTime(arrivalTime));
+                parts.Add(PageComposerSupport.FormatJapanTime(arrivalTime, use12HourTime));
             }
         }
 
@@ -352,14 +353,14 @@ internal static class TsunamiPageComposer
         return parts.Count == 0 ? string.Empty : $"〔{string.Join(' ', parts)}〕";
     }
 
-    private static string BuildDetailNote(TsunamiArea area)
+    private static string BuildDetailNote(TsunamiArea area, bool use12HourTime)
     {
         var parts = new List<string>(4);
         if (area.Role == TsunamiInformationRole.StationForecast)
         {
             if (area.FirstHeight?.ArrivalTime is DateTimeOffset arrivalTime)
             {
-                parts.Add("到達 " + PageComposerSupport.FormatJapanTime(arrivalTime));
+                parts.Add("到達 " + PageComposerSupport.FormatJapanTime(arrivalTime, use12HourTime));
             }
 
             if (!string.IsNullOrWhiteSpace(area.FirstHeight?.Condition))
@@ -369,14 +370,14 @@ internal static class TsunamiPageComposer
 
             if (area.HighTideAt is DateTimeOffset highTideAt)
             {
-                parts.Add("満潮 " + PageComposerSupport.FormatJapanTime(highTideAt));
+                parts.Add("満潮 " + PageComposerSupport.FormatJapanTime(highTideAt, use12HourTime));
             }
         }
         else
         {
             if (area.MaximumHeight?.ObservedAt is DateTimeOffset observedAt)
             {
-                parts.Add(PageComposerSupport.FormatJapanTime(observedAt));
+                parts.Add(PageComposerSupport.FormatJapanTime(observedAt, use12HourTime));
             }
 
             if (!string.IsNullOrWhiteSpace(area.FirstHeight?.Condition))

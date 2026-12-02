@@ -11,6 +11,7 @@ using EEWTelop.Application.Coordination;
 using EEWTelop.Application.Diagnostics;
 using EEWTelop.Application.Display;
 using EEWTelop.Application.Events;
+using EEWTelop.Application.Formatting;
 using EEWTelop.Application.History;
 using EEWTelop.Application.Logging;
 using EEWTelop.Application.Operations;
@@ -1695,16 +1696,16 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
         OnPropertyChanged(nameof(IsPastInformationReplayMode));
     }
 
-    private static string BuildTelegramReplayLabel(
+    private string BuildTelegramReplayLabel(
         TelegramReplayMode mode,
         DateTimeOffset issuedAt,
         DateTimeOffset nowUtc)
     {
         DateTimeOffset localIssuedAt = issuedAt.ToLocalTime();
         DateTimeOffset localNow = nowUtc.ToLocalTime();
-        string issuedAtText = localIssuedAt.Year == localNow.Year
-            ? localIssuedAt.ToString("M月d日HH時mm分発表", CultureInfo.InvariantCulture)
-            : localIssuedAt.ToString("yyyy年M月d日HH時mm分発表", CultureInfo.InvariantCulture);
+        string dateFormat = localIssuedAt.Year == localNow.Year ? "M月d日" : "yyyy年M月d日";
+        string issuedAtText = localIssuedAt.ToString(dateFormat, CultureInfo.InvariantCulture) +
+            SubtitleTimeFormatter.Format(localIssuedAt, _settings.Display.Use12HourSubtitleTime) + "発表";
         return mode == TelegramReplayMode.ProductionReplay
             ? issuedAtText
             : $"{GetTelegramReplayModeText(mode)}｜{issuedAtText}";
@@ -1753,7 +1754,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
             RehearsalLabel = label,
         };
         program = ReplayPresentation.Apply(program, Settings.ToSettings(_settings).History,
-            disasterEvent.IssuedAt, isReplay);
+            disasterEvent.IssuedAt, isReplay, _settings.Display.Use12HourSubtitleTime);
         CoordinatorSnapshot snapshot = coordinator.Apply(program);
         _obsSnapshotStore.PublishProgram(disasterEvent, program, _settings.Display, nowUtc);
         _previewCoordinator = coordinator;
@@ -2282,7 +2283,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
                     StartedAtUtc = _services.Clock.UtcNow,
                 };
                 program = ReplayPresentation.Apply(program, requested.History, disasterEvent.IssuedAt,
-                    isReplay: true);
+                    isReplay: true, requested.Display.Use12HourSubtitleTime);
                 TimeSpan itemDuration = HistoryReplayTiming.GetItemDuration(
                     program,
                     requested.Display,
@@ -3225,7 +3226,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
             MaximumDisplayCycles = 1,
         };
         replayProgram = ReplayPresentation.Apply(replayProgram, _settings.History, selection.Event.IssuedAt,
-            isReplay: true);
+            isReplay: true, _settings.Display.Use12HourSubtitleTime);
         var coordinator = new PriorityCoordinator(_services.Clock, _settings.Display);
         coordinator.Apply(replayProgram);
         _productionReplayCoordinator = coordinator;

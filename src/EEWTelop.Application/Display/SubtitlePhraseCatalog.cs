@@ -8,11 +8,24 @@ public sealed record SubtitlePhraseDefinition(
     string Label,
     string DefaultText)
 {
+    public string? HelpText { get; init; }
+
     internal bool ReplaceMatchingText { get; init; } = true;
 }
 
 public static class SubtitlePhraseCatalog
 {
+    internal const string MaximumIntensityPlaceholder = "{最大震度}";
+
+    internal static SubtitlePhraseDefinition ScalePromptSummary { get; } =
+        new("quake.scale-prompt.summary", "地震・津波", "震度速報の先頭文（時刻の後ろ）",
+            "震度３以上の地震がありました")
+        {
+            HelpText = $"{MaximumIntensityPlaceholder}を入力すると電文の最大震度が表示されます。" +
+                $"例：最大震度{MaximumIntensityPlaceholder}の地震がありました→最大震度４の地震がありました",
+            ReplaceMatchingText = false,
+        };
+
     internal static SubtitlePhraseDefinition TsunamiDowngradeSuffix { get; } =
         new("tsunami.warning.downgrade.suffix", "地震・津波", "津波警報・注意報の切替（切替前の区分名の後ろ）",
             "から切り替えられました。")
@@ -22,6 +35,7 @@ public static class SubtitlePhraseCatalog
 
     public static IReadOnlyList<SubtitlePhraseDefinition> All { get; } =
     [
+        ScalePromptSummary,
         new("quake.tsunami.none", "地震・津波", "津波の心配なし",
             "この地震による津波の心配はありません"),
         new("quake.tsunami.checking", "地震・津波", "津波調査中",

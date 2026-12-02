@@ -858,7 +858,9 @@ public sealed class WeatherWarningPageComposerTests
     }
 
     [TestMethod]
-    public void TornadoAdvisoryUsesHeadlinePagesAndEndsWithXmlValidTime()
+    [DataRow(false, "18時10分")]
+    [DataRow(true, "午後6時10分")]
+    public void TornadoAdvisoryUsesHeadlinePagesAndEndsWithXmlValidTime(bool use12HourTime, string time)
     {
         var weather = new WeatherWarningEvent(
             EventId.Create("tornado-advisory-display-test"),
@@ -888,7 +890,7 @@ public sealed class WeatherWarningPageComposerTests
 
         DisplayProgram program = new PageComposer().Compose(
             weather,
-            AppSettings.CreateDefault().Display);
+            AppSettings.CreateDefault().Display with { Use12HourSubtitleTime = use12HourTime });
 
         Assert.HasCount(5, program.Pages);
         Assert.IsTrue(program.Pages.Take(4).All(static page =>
@@ -910,7 +912,7 @@ public sealed class WeatherWarningPageComposerTests
         DisplayBlock validTime = WeatherAdvisoryBlocks(program.Pages[4]).Single();
         Assert.AreEqual("竜巻注意情報", validTime.Badge);
         Assert.AreEqual("栃木県", validTime.WeatherHeading);
-        Assert.AreEqual("この情報は9日 18時10分まで有効です", validTime.PrimaryText);
+        Assert.AreEqual($"この情報は9日 {time}まで有効です", validTime.PrimaryText);
     }
 
     private static DisplayBlock[] WeatherBlocks(DisplayPage page) => page.Blocks

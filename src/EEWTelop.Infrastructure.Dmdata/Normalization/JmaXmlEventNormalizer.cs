@@ -1417,6 +1417,14 @@ public sealed partial class JmaXmlEventNormalizer : IEventNormalizer
         string maximumHeightDescription = string.IsNullOrWhiteSpace(heightDescription)
             ? maxHeightCondition
             : heightDescription;
+        if (!string.IsNullOrWhiteSpace(maxHeightCondition) &&
+            maxHeightCondition != maximumHeightDescription && maxHeightCondition != heightCondition)
+        {
+            heightCondition = string.IsNullOrWhiteSpace(heightCondition)
+                ? maxHeightCondition
+                : $"{heightCondition}　{maxHeightCondition}";
+        }
+
         double? maximumHeightMeters = heightElement is not null &&
             double.TryParse(
                 heightElement.Value,

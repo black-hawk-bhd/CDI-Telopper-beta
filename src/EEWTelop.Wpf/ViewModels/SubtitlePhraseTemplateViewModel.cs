@@ -52,6 +52,7 @@ public sealed class EditableSubtitlePhraseViewModel : ObservableObject
         Category = definition.Category;
         Label = definition.Label;
         DefaultText = definition.DefaultText;
+        HelpText = definition.HelpText;
         _text = text;
     }
 
@@ -62,6 +63,8 @@ public sealed class EditableSubtitlePhraseViewModel : ObservableObject
     public string Label { get; }
 
     public string DefaultText { get; }
+
+    public string? HelpText { get; }
 
     public string Text
     {

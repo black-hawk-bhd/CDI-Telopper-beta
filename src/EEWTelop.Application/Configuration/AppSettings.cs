@@ -345,6 +345,8 @@ public sealed record DisplaySettings(
 
     public string FontFamilyName { get; init; } = DefaultFontFamilyName;
 
+    public bool Use12HourSubtitleTime { get; init; }
+
     public static string NormalizeFontFamilyName(string? value)
     {
         string? name = value?.Trim();

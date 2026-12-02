@@ -47,9 +47,9 @@ internal static partial class QuakePageComposer
                 ComposeDetailed(quake, intensityRows, displayComment, includeIntensity: true, settings),
             QuakeIssueType.Destination =>
                 ComposeDetailed(quake, intensityRows, displayComment, includeIntensity: false, settings),
-            QuakeIssueType.Foreign => ComposeForeign(quake, displayComment),
+            QuakeIssueType.Foreign => ComposeForeign(quake, displayComment, settings),
             QuakeIssueType.Other => ComposeOther(quake, displayComment, settings),
-            QuakeIssueType.LongPeriodObservation => ComposeLongPeriodObservation(quake),
+            QuakeIssueType.LongPeriodObservation => ComposeLongPeriodObservation(quake, settings),
             QuakeIssueType.NankaiTroughTemporaryInformation =>
                 ComposeNankaiTroughInformation(quake, "南海トラフ地震臨時情報"),
             QuakeIssueType.NankaiTroughCommentary =>
@@ -73,12 +73,25 @@ internal static partial class QuakePageComposer
         DisplaySettings settings,
         bool omitScalePromptTsunamiCaution)
     {
-        string time = FormatOriginTime(quake.Earthquake);
+        string time = FormatOriginTime(quake.Earthquake, settings);
+        SubtitlePhraseDefinition definition = SubtitlePhraseCatalog.ScalePromptSummary;
+        string summary = settings.SubtitlePhraseOverrides?.TryGetValue(definition.Id, out string? customText) == true
+            ? customText ?? string.Empty
+            : definition.DefaultText;
+        const string placeholder = SubtitlePhraseCatalog.MaximumIntensityPlaceholder;
+        if (summary.Contains(placeholder, StringComparison.Ordinal))
+        {
+            JmaScale scale = quake.Earthquake.MaximumScale;
+            summary = scale is JmaScale.Unknown or JmaScale.FiveLowerOrMore || !Enum.IsDefined(scale)
+                ? definition.DefaultText
+                : summary.Replace(placeholder, ScaleFormatter.Format(scale), StringComparison.Ordinal);
+        }
+
         var pages = new List<PageDraft>
         {
             CreateSummaryPage(
                 quake,
-                $"{time}　震度３以上の地震がありました",
+                string.IsNullOrWhiteSpace(summary) ? time : $"{time}　{summary}",
                 string.Empty),
         };
 
@@ -120,7 +133,7 @@ internal static partial class QuakePageComposer
             return eruptionPages;
         }
 
-        (string primary, string secondary) = BuildEarthquakeSummary(quake.Earthquake);
+        (string primary, string secondary) = BuildEarthquakeSummary(quake.Earthquake, settings);
         var pages = new List<PageDraft>
         {
             CreateSummaryPage(quake, primary, secondary),
@@ -152,9 +165,9 @@ internal static partial class QuakePageComposer
         (quake.FreeFormComment.Contains("大規模な噴火が発生しました", StringComparison.Ordinal) ||
          quake.FreeFormComment.Contains("大規模噴火が発生しました", StringComparison.Ordinal));
 
-    private static List<PageDraft> ComposeForeign(QuakeEvent quake, string displayComment)
+    private static List<PageDraft> ComposeForeign(QuakeEvent quake, string displayComment, DisplaySettings settings)
     {
-        string time = FormatOriginTime(quake.Earthquake);
+        string time = FormatOriginTime(quake.Earthquake, settings);
         string name = quake.Earthquake.Hypocenter?.Name ?? string.Empty;
         string firstLine = string.IsNullOrWhiteSpace(name)
             ? $"{time}、海外で"
@@ -182,7 +195,7 @@ internal static partial class QuakePageComposer
         string displayComment,
         DisplaySettings settings)
     {
-        string time = FormatOriginTime(quake.Earthquake);
+        string time = FormatOriginTime(quake.Earthquake, settings);
         var blocks = CreateCorrectionPrefix(quake);
         blocks.Add(new DisplayBlock(
             string.Empty,
@@ -247,7 +260,7 @@ internal static partial class QuakePageComposer
         ];
     }
 
-    private static List<PageDraft> ComposeLongPeriodObservation(QuakeEvent quake)
+    private static List<PageDraft> ComposeLongPeriodObservation(QuakeEvent quake, DisplaySettings settings)
     {
         LongPeriodIntensityInfo? observation = quake.LongPeriodIntensity;
         if (observation is null)
@@ -261,7 +274,7 @@ internal static partial class QuakePageComposer
             ];
         }
 
-        string time = FormatOriginTime(quake.Earthquake);
+        string time = FormatOriginTime(quake.Earthquake, settings);
         var pages = new List<PageDraft>
         {
             CreateSummaryPage(
@@ -430,9 +443,9 @@ internal static partial class QuakePageComposer
     }
 
     private static (string Primary, string Secondary) BuildEarthquakeSummary(
-        EarthquakeInfo earthquake)
+        EarthquakeInfo earthquake, DisplaySettings settings)
     {
-        string time = FormatOriginTime(earthquake);
+        string time = FormatOriginTime(earthquake, settings);
         string name = string.IsNullOrWhiteSpace(earthquake.Hypocenter?.Name)
             ? "震源不明"
             : earthquake.Hypocenter.Name;
@@ -463,8 +476,8 @@ internal static partial class QuakePageComposer
             : $"{firstLine}\n{description}";
     }
 
-    private static string FormatOriginTime(EarthquakeInfo earthquake) => earthquake.OriginTimeIsKnown
-        ? PageComposerSupport.FormatJapanTime(earthquake.OriginTime) + "頃"
+    private static string FormatOriginTime(EarthquakeInfo earthquake, DisplaySettings settings) => earthquake.OriginTimeIsKnown
+        ? PageComposerSupport.FormatJapanTime(earthquake.OriginTime, settings.Use12HourSubtitleTime) + "頃"
         : "発生時刻不明";
 
     private static List<IntensityRow> BuildIntensityRows(

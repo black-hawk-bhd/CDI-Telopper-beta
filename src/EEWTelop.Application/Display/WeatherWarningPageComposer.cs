@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using EEWTelop.Application.Configuration;
+using EEWTelop.Application.Formatting;
 using EEWTelop.Domain.Events;
 
 namespace EEWTelop.Application.Display;
@@ -78,7 +79,7 @@ internal static partial class WeatherWarningPageComposer
         if (!weather.IsCancelled &&
             weather.InformationType == WeatherInformationType.TornadoAdvisory)
         {
-            PageDraft[] bulletinPages = CreateTornadoAdvisoryPages(weather);
+            PageDraft[] bulletinPages = CreateTornadoAdvisoryPages(weather, settings.Use12HourSubtitleTime);
             if (bulletinPages.Length > 0)
             {
                 return PageComposerSupport.CreateProgram(
@@ -459,7 +460,7 @@ internal static partial class WeatherWarningPageComposer
         return WithWeatherHeading(pages, GetWeatherHeading(weather, areaOverride: areaHeading));
     }
 
-    private static PageDraft[] CreateTornadoAdvisoryPages(WeatherWarningEvent weather)
+    private static PageDraft[] CreateTornadoAdvisoryPages(WeatherWarningEvent weather, bool use12HourTime)
     {
         string[] headlineLines = SplitBulletinSentences(weather.Headline)
             .Where(static sentence =>
@@ -482,7 +483,7 @@ internal static partial class WeatherWarningPageComposer
         {
             pages.Add(CreateTextPage(
                 badge,
-                [$"この情報は{FormatWeatherValidTime(validUntil)}まで有効です"],
+                [$"この情報は{FormatWeatherValidTime(validUntil, use12HourTime)}まで有効です"],
                 style));
         }
 
@@ -513,9 +514,12 @@ internal static partial class WeatherWarningPageComposer
         return SplitBulletinSentences(headline);
     }
 
-    private static string FormatWeatherValidTime(DateTimeOffset value) => value
-        .ToOffset(TimeSpan.FromHours(9))
-        .ToString("d日 HH時mm分", CultureInfo.InvariantCulture);
+    private static string FormatWeatherValidTime(DateTimeOffset value, bool use12HourTime)
+    {
+        DateTimeOffset localTime = SubtitleTimeFormatter.ToJapanTime(value);
+        return localTime.ToString("d日 ", CultureInfo.InvariantCulture) +
+            SubtitleTimeFormatter.Format(localTime, use12HourTime);
+    }
 
     private static IEnumerable<PageDraft> CreateTextPages(
         string badge,

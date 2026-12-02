@@ -46,6 +46,19 @@ public sealed class Phase2FormattingAndSignatureTests
     }
 
     [TestMethod]
+    [DataRow(0, 5, true, "午前0時05分")]
+    [DataRow(9, 5, true, "午前9時05分")]
+    [DataRow(12, 0, true, "午後0時00分")]
+    [DataRow(13, 20, true, "午後1時20分")]
+    [DataRow(13, 20, false, "午後1時")]
+    public void TwelveHourSubtitleTimeUsesJapanesePeriodsAndRetainsPrecision(
+        int hour, int minute, bool includeMinutes, string expected)
+    {
+        var time = new DateTimeOffset(2026, 12, 2, hour, minute, 0, TimeSpan.FromHours(9));
+        Assert.AreEqual(expected, SubtitleTimeFormatter.Format(time, use12HourTime: true, includeMinutes));
+    }
+
+    [TestMethod]
     public void PlaceNormalizerKeepsPrefectureInMunicipalityKey()
     {
         string tokyo = PlaceNormalizer.BuildDisplayName("東京都", "府中市押立町", isArea: false);

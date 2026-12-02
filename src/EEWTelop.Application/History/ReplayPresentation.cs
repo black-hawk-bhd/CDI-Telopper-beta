@@ -1,6 +1,7 @@
 using System.Globalization;
 using EEWTelop.Application.Configuration;
 using EEWTelop.Application.Display;
+using EEWTelop.Application.Formatting;
 
 namespace EEWTelop.Application.History;
 
@@ -11,7 +12,8 @@ public static class ReplayPresentation
         DisplayProgram program,
         HistorySettings settings,
         DateTimeOffset issuedAt,
-        bool isReplay)
+        bool isReplay,
+        bool use12HourTime = false)
     {
         ArgumentNullException.ThrowIfNull(program);
         ArgumentNullException.ThrowIfNull(settings);
@@ -24,8 +26,9 @@ public static class ReplayPresentation
             return program;
 
         // Always use the telegram's announcement time in JST, not its receipt or replay time.
-        string text = "これは" + issuedAt.ToOffset(TimeSpan.FromHours(9))
-            .ToString("M月d日HH時mm分", CultureInfo.InvariantCulture) + "発表の情報です";
+        DateTimeOffset localTime = SubtitleTimeFormatter.ToJapanTime(issuedAt);
+        string text = "これは" + localTime.ToString("M月d日", CultureInfo.InvariantCulture) +
+            SubtitleTimeFormatter.Format(localTime, use12HourTime) + "発表の情報です";
         DisplayPage notice = new(0,
             [new DisplayBlock(string.Empty, text, string.Empty, DisplayStyleTokens.Comment)], text, null);
         DisplayPage[] pages = program.Pages.Append(notice).ToArray();
