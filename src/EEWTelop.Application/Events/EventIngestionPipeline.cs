@@ -20,6 +20,7 @@ public sealed class EventIngestionPipeline
     private readonly Dictionary<string, string> _weatherDisplayStates = new(StringComparer.Ordinal);
     private DisplaySettings _settings;
     private FilterSettings _filter;
+    private long _weatherDisplayCutoffUtcTicks;
     private int _holdBeforeDisplay;
     private int _blockTestMessages;
 
@@ -57,6 +58,9 @@ public sealed class EventIngestionPipeline
         if (_displayCoordinator is PriorityCoordinator coordinator)
             coordinator.SetSpecialQuakeFilters(_filter);
     }
+
+    public void SetWeatherDisplayCutoff(DateTimeOffset earliestIssueTime) =>
+        Volatile.Write(ref _weatherDisplayCutoffUtcTicks, earliestIssueTime.UtcTicks);
 
     public EventIngestionResult Process(RawProviderMessage raw)
     {
@@ -170,7 +174,10 @@ public sealed class EventIngestionPipeline
              raw.IsStateSnapshot && snapshotTsunami.IsCancelled))
             return ClearTsunamiSnapshot(raw, snapshotTsunami, normalized.Issues);
 
-        bool stateOnly = raw.IsStateSnapshot;
+        bool weatherFromBeforeResume = raw.SourceMode == SourceMode.Production &&
+            disasterEvent is WeatherWarningEvent { SourceMode: SourceMode.Production } weatherReport &&
+            weatherReport.IssuedAt.UtcTicks < Volatile.Read(ref _weatherDisplayCutoffUtcTicks);
+        bool stateOnly = raw.IsStateSnapshot || weatherFromBeforeResume;
         // A stored telegram is rehearsed as it was issued. Its original validity window has not changed.
         DateTimeOffset expiryReferenceTime = raw.SourceMode == SourceMode.HistoryRehearsal &&
             disasterEvent.SourceMode == SourceMode.HistoryRehearsal ? disasterEvent.IssuedAt : raw.ReceivedAt;
@@ -178,7 +185,8 @@ public sealed class EventIngestionPipeline
             disasterEvent is TsunamiEvent { ExpireAt: { } expiry } && expiry <= expiryReferenceTime)
         {
             return CreateResult(raw, EventIngestionStatus.Accepted, disasterEvent,
-                null, null, normalized.Issues, stateOnly
+                null, null, normalized.Issues, weatherFromBeforeResume
+                    ? "復帰前の古い気象電文（字幕・音声なし）" : stateOnly
                     ? "外部連携：初期状態同期（字幕・音声なし）" : "情報の有効期限切れ（字幕・音声なし）") with
             {
                 ReviewProgram = raw.IsStateSnapshot && displayEvent is QuakeEvent

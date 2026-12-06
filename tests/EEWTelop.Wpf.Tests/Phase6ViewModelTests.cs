@@ -3103,6 +3103,53 @@ public sealed partial class Phase6ViewModelTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task RuntimeGapSuppressesOldWeatherButAllowsRecentWarningsAndNewReleases(bool runtimeRecovery)
+    {
+        var clock = new FakeClock();
+        DateTimeOffset beforeStandby = clock.UtcNow;
+        AppSettings defaults = AppSettings.CreateDefault();
+        AppSettings settings = defaults with { Obs = defaults.Obs with { RuntimeRecovery = runtimeRecovery } };
+        AppServices services = CreateServices(ProviderConnectionState.Connected, clock,
+            suppliedSettings: settings, suppliedNormalizer: new JmaXmlEventNormalizer(new EventSignatureBuilder()));
+        var store = new ObsSnapshotStore(settings.Display, clock.UtcNow);
+        await using var viewModel = new ControlWindowViewModel(services, settings,
+            new FakeConfirmationService(), new ImmediateUiDispatcher(), store);
+
+        clock.Advance(TimeSpan.FromMinutes(105));
+        await WaitUntilAsync(() => services.UiLogs.GetSnapshot().Any(entry => entry.EventName == "RuntimeGap"));
+
+        EventIngestionResult oldWarning = await services.ReceptionService.ProcessAsync(
+            CreateWeatherReport(beforeStandby.AddMinutes(3), "発表"));
+        Assert.AreEqual(EventIngestionStatus.Accepted, oldWarning.Status);
+        Assert.AreEqual("復帰前の古い気象電文（字幕・音声なし）", oldWarning.DisplaySuppressionReason);
+        Assert.IsNull(oldWarning.Program);
+        Assert.IsFalse(viewModel.Overlay.HasProgram);
+        Assert.IsFalse(store.Read(ObsViewChannel.Weather, clock.UtcNow).HasProgram);
+
+        EventIngestionResult recentWarning = await services.ReceptionService.ProcessAsync(
+            CreateWeatherReport(clock.UtcNow.AddSeconds(-30), "発表"));
+        Assert.IsNotNull(recentWarning.Program);
+        Assert.IsTrue(store.Read(ObsViewChannel.Weather, clock.UtcNow).HasProgram);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        EventIngestionResult release = await services.ReceptionService.ProcessAsync(
+            CreateWeatherReport(clock.UtcNow, "解除"));
+        Assert.IsTrue(release.Event?.IsCancelled);
+        Assert.IsNotNull(release.Program);
+
+        RawProviderMessage CreateWeatherReport(DateTimeOffset issuedAt, string status) =>
+            new("jma-xml", $"""
+                <Report><Control><Title>気象警報・注意報（Ｒ０６）（大雨）</Title><Status>通常</Status><PublishingOffice>和歌山地方気象台</PublishingOffice></Control>
+                <Head><ReportDateTime>{issuedAt:O}</ReportDateTime><InfoType>発表</InfoType></Head>
+                <Body><Warning type="気象警報・注意報（市町村等）">
+                <Item><Kind><Status>{status}</Status><Name>レベル３大雨警報</Name><Code>03</Code></Kind><Area><Name>和歌山市</Name><Code>3020100</Code></Area></Item>
+                </Warning></Body></Report>
+                """, SourceMode.Production, clock.UtcNow) { ContentFormat = RawProviderContentFormat.JmaXml };
+    }
+
+    [TestMethod]
     public async Task AxisTokenRefreshUpdatesEditorAndProtectedSettings()
     {
         const string previousToken = "previous-axis-token";

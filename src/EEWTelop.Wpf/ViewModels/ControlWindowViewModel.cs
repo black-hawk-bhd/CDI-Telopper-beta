@@ -45,7 +45,8 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
         _services is not null && BuildFeatures.ExtendedFeaturesEnabled;
 
     private static readonly TimeSpan RuntimeGapNoticeThreshold = TimeSpan.FromSeconds(4);
-    private static readonly TimeSpan ObsRuntimeRecoveryThreshold = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan RuntimeRecoveryThreshold = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan WeatherResumeLookback = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan AxisTokenRefreshCheckInterval = TimeSpan.FromDays(1);
     private readonly string _obsBrowserSourceDescription =
         "地震字幕・緊急地震速報・津波字幕・気象情報の4ソースを登録します。各ソースの音声をOBSの音声ミキサーに追加し、該当種別の音声を再生します。OBS側でWebSocketサーバーを有効にしてください。";
@@ -3136,6 +3137,12 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
             TimeSpan runtimeGap = _services.Clock.GetElapsedTime(_lastRuntimeTimestamp);
             _lastRuntimeTimestamp = currentTimestamp;
             bool resynchronizeFromUtc = runtimeGap >= RuntimeGapNoticeThreshold;
+            bool recoverAfterGap = runtimeGap >= RuntimeRecoveryThreshold;
+            if (recoverAfterGap)
+            {
+                // Preserve recent warnings that can still be in the next minute-feed poll.
+                _services.IngestionPipeline.SetWeatherDisplayCutoff(_services.Clock.UtcNow - WeatherResumeLookback);
+            }
             if (resynchronizeFromUtc)
             {
                 FireAndForgetLog(
@@ -3144,7 +3151,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
                     $"実行停止または遅延を検出しました（{runtimeGap.TotalSeconds:F1}秒）。表示時刻を再同期します。");
             }
 
-            if (runtimeGap >= ObsRuntimeRecoveryThreshold &&
+            if (recoverAfterGap &&
                 _settings.Obs.Enabled &&
                 _settings.Obs.RuntimeRecovery &&
                 IsConnectedOrConnecting)

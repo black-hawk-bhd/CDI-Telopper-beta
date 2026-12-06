@@ -6,12 +6,12 @@
 Comprehensive Disaster Information Telopper（CDI-Telopper）は、緊急地震速報、地震・津波・気象・火山などの防災情報を受信し、ライブ配信向け防災情報テロップシステムWindowsアプリです。
 OBS Studio等と組み合わせることで、配信映像に防災情報を表示することができます。
 
-現在の公開版は **2.0.0-beta.80** です（2026年12月2日）。開発中のベータ版であるため、本番配信へ導入する前に、利用環境で受信、再接続、OBS出力、音声、取消・解除を十分に確認してください。CDI-Telopperは気象庁の公式ソフトではありません。
+現在の公開版は **2.0.0-beta.81** です（2026年12月7日）。開発中のベータ版であるため、本番配信へ導入する前に、利用環境で受信、再接続、OBS出力、音声、取消・解除を十分に確認してください。CDI-Telopperは気象庁の公式ソフトではありません。
 本ソフトウェアだけを防災判断の根拠にせず、必ず気象庁などの公式情報も確認してください。
 
-- [2.0.0-beta.80をダウンロード](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.80)
-- [操作マニュアル](docs/USER_GUIDE.md) / [beta.80の更新手順](README_CDI-Telopper_2.0.0-beta.80.txt)
-- [beta.64〜beta.80のリリース履歴](#リリース履歴) / [beta.80の変更内容](RELEASE_NOTES_2.0.0-beta.80.md)
+- [2.0.0-beta.81をダウンロード](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.81)
+- [操作マニュアル](docs/USER_GUIDE.md) / [beta.81の更新手順](README_CDI-Telopper_2.0.0-beta.81.txt)
+- [beta.64〜beta.81のリリース履歴](#リリース履歴) / [beta.81の変更内容](RELEASE_NOTES_2.0.0-beta.81.md)
 - [ソースからのビルド方法](SOURCE_BUILD.md)
 - [開発者向けコードガイド](docs/DEVELOPER_GUIDE.md)
 - [MIT License](LICENSE) / [利用規約・免責事項](TERMS.md) / [プライバシーポリシー](PRIVACY.md)
@@ -37,7 +37,9 @@ OBS Studio等と組み合わせることで、配信映像に防災情報を表�
 
 ## リリース履歴
 
-### beta.64〜beta.80
+### beta.64〜beta.81
+
+beta.81では、スタンバイ復帰後に古い気象電文が新着として送出される不具合を修正しました。[変更内容](RELEASE_NOTES_2.0.0-beta.81.md)
 
 beta.80では、震度速報の先頭文を編集できるようにし、字幕の時刻を午前・午後の12時間表記に切り替える設定を追加しました。津波観測の字幕には、最新の電文に記載された観測時刻と最大波の状態を反映します。[変更内容](RELEASE_NOTES_2.0.0-beta.80.md)
 
@@ -294,10 +296,10 @@ powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 配布物を作成する場合は次を実行します。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.80
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.81
 ```
 
-beta.75から、.NET同梱の単一EXE版と軽量版を作成します。2種類のZIP、`version.json`、`SHA256SUMS.txt`は `artifacts\release\2.0.0-beta.80\win-x64` に生成されます。[ソースビルドの詳細](SOURCE_BUILD.md)
+beta.75から、.NET同梱の単一EXE版と軽量版を作成します。2種類のZIP、`version.json`、`SHA256SUMS.txt`は `artifacts\release\2.0.0-beta.81\win-x64` に生成されます。[ソースビルドの詳細](SOURCE_BUILD.md)
 
 ## 開発者向け資料
 

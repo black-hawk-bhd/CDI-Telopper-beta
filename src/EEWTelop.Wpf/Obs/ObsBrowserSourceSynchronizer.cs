@@ -53,14 +53,6 @@ public sealed class ObsBrowserSourceSynchronizer : IObsBrowserSourceSynchronizer
         ("QTelopper 津波字幕", "CDI-Telopper 津波字幕"),
         ("QTelopper 気象情報", "CDI-Telopper 気象情報"),
     ];
-    private static readonly string[] ObsoleteMapSourceNames =
-    [
-        "CDI-Telopper 地震地図",
-        "CDI-Telopper 津波地図",
-        "QTelopper 地震地図",
-        "QTelopper 津波地図",
-    ];
-
     private readonly object _gate = new();
     private readonly SemaphoreSlim _signal = new(0, 1);
     private readonly CancellationTokenSource _stop = new();
@@ -276,21 +268,6 @@ public sealed class ObsBrowserSourceSynchronizer : IObsBrowserSourceSynchronizer
                     existing.Add(name);
                 }
             }
-        }
-
-        foreach (string obsoleteName in ObsoleteMapSourceNames)
-        {
-            if (!existing.Contains(obsoleteName))
-            {
-                continue;
-            }
-
-            await RequestAsync(
-                socket,
-                "RemoveInput",
-                new { inputName = obsoleteName },
-                cancellationToken).ConfigureAwait(false);
-            existing.Remove(obsoleteName);
         }
 
         foreach ((string legacyName, string currentName) in LegacySourceNames)
