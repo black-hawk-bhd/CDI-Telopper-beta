@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using EEWTelop.Application.Abstractions;
 using EEWTelop.Application.Audio;
 using EEWTelop.Application.Configuration;
@@ -3147,6 +3148,65 @@ public sealed partial class Phase6ViewModelTests
                 <Item><Kind><Status>{status}</Status><Name>レベル３大雨警報</Name><Code>03</Code></Kind><Area><Name>和歌山市</Name><Code>3020100</Code></Area></Item>
                 </Warning></Body></Report>
                 """, SourceMode.Production, clock.UtcNow) { ContentFormat = RawProviderContentFormat.JmaXml };
+    }
+
+    [TestMethod]
+    [DataRow("地震情報", "VXSE51", "32-35_01_01_100806_VXSE51.xml", EventKind.Quake)]
+    [DataRow("地震情報", "VXSE62", "78_01_01_240613_VXSE62.xml", EventKind.Quake)]
+    [DataRow("地震情報", "VYSE60", "80_01_01_260917_VYSE60.xml", EventKind.Quake)]
+    [DataRow("火山情報", "VFVO50", "45_03_01_200731_VFVO50.xml", EventKind.Volcano)]
+    [DataRow("火山情報", "VFVO56", "67_01_01_140927_VFVO56.xml", EventKind.Volcano)]
+    [DataRow("津波情報", "VTSE51", "38_01_01_250710_VTSE51.xml", EventKind.Tsunami)]
+    [DataRow("津波情報", "VTSE41", "32-39_11_02_250206_VTSE41.xml", EventKind.Tsunami)]
+    [DataRow("緊急地震速報", "VXSE43", "37_01_01_240613_VXSE43.xml", EventKind.Eew)]
+    public async Task RuntimeGapSuppressesOldProductionBulletins(string category, string code, string file, EventKind kind)
+    {
+        var clock = new FakeClock();
+        DateTimeOffset issuedAt = clock.UtcNow.AddMinutes(5);
+        string path = OperationalFeaturesTests.FindRepositoryFile("jmaxml_20261118_CDI-Telopper", category, code, file);
+        var xml = XDocument.Load(path);
+        xml.Descendants().First(element => element.Name.LocalName == "ReportDateTime").Value = issuedAt.ToString("O");
+        XElement control = xml.Descendants().First(element => element.Name.LocalName == "Control");
+        control.Elements().First(element => element.Name.LocalName == "Status").Value = "通常";
+        control.Elements().First(element => element.Name.LocalName == "DateTime").Value = issuedAt.ToString("O");
+        AppServices services = CreateServices(ProviderConnectionState.Connected, clock,
+            suppliedNormalizer: new JmaXmlEventNormalizer(new EventSignatureBuilder()));
+        var store = new ObsSnapshotStore(services.InitialSettings.Display, clock.UtcNow);
+        await using var viewModel = new ControlWindowViewModel(services, services.InitialSettings,
+            new FakeConfirmationService(), new ImmediateUiDispatcher(), store);
+
+        clock.Advance(TimeSpan.FromMinutes(105));
+        await WaitUntilAsync(() => services.UiLogs.GetSnapshot().Any(entry => entry.EventName == "RuntimeGap"));
+        EventIngestionResult result = await services.ReceptionService.ProcessAsync(
+            new RawProviderMessage("jma-xml", xml.ToString(), SourceMode.Production, clock.UtcNow)
+            { ContentFormat = RawProviderContentFormat.JmaXml });
+
+        Assert.AreEqual(EventIngestionStatus.Accepted, result.Status);
+        Assert.AreEqual(kind, result.Event?.Kind);
+        Assert.IsTrue(result.IsResumeCatchUp);
+        Assert.IsNull(result.Program);
+        Assert.IsFalse(viewModel.Overlay.HasProgram);
+    }
+
+    [TestMethod]
+    public async Task RuntimeGapRestoresConfirmedTsunamiWithoutAudio()
+    {
+        var clock = new FakeClock();
+        DateTimeOffset issuedAt = clock.UtcNow.AddMinutes(5);
+        AppServices services = CreateServices(ProviderConnectionState.Connected, clock);
+        var store = new ObsSnapshotStore(services.InitialSettings.Display, clock.UtcNow);
+        await using var viewModel = new ControlWindowViewModel(services, services.InitialSettings,
+            new FakeConfirmationService(), new ImmediateUiDispatcher(), store,
+            resumeTsunamiFetcher: _ => Task.FromResult(new TsunamiEvent(EventId.Create("confirmed-tsunami"),
+                "jma-current-json", issuedAt, clock.UtcNow, "confirmed", SourceMode.Production,
+                new IssueInfo("気象庁", issuedAt, "VTSE41", CorrectionType.None),
+                [new TsunamiArea(TsunamiGrade.Warning, false, "岩手県", null, null)], false, null)));
+        long audioSequence = store.Read(ObsViewChannel.Tsunami, clock.UtcNow).AudioSequence;
+
+        clock.Advance(TimeSpan.FromMinutes(105));
+        await WaitUntilAsync(() => store.Read(ObsViewChannel.Tsunami, clock.UtcNow).HasProgram);
+
+        Assert.AreEqual(audioSequence, store.Read(ObsViewChannel.Tsunami, clock.UtcNow).AudioSequence);
     }
 
     [TestMethod]

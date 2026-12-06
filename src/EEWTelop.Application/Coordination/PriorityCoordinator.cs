@@ -333,6 +333,19 @@ public sealed class PriorityCoordinator : IDisplayCoordinator
         }
     }
 
+    internal CoordinatorSnapshot? ClearMatchingTsunami(Predicate<DisplayProgram> matches)
+    {
+        lock (_gate)
+        {
+            DisplayProgram? tsunami = _persistentTsunami?.Program;
+            if (tsunami is null && _current?.Program.Kind == EventKind.Tsunami)
+                tsunami = _current.Program;
+            if (tsunami is null || !matches(tsunami)) return null;
+            CoordinatorSnapshot cleared = Clear(EventKind.Tsunami);
+            return cleared with { Decision = cleared.Decision with { RelatedProgramId = tsunami.ProgramId } };
+        }
+    }
+
     public bool RemoveQuakePrograms(Predicate<DisplayProgram> matches)
     {
         ArgumentNullException.ThrowIfNull(matches);

@@ -33,6 +33,7 @@ public sealed class EventIngestionPipelineTests
         var settings = DisplayEventFactory.Settings;
         var pipeline = new EventIngestionPipeline(new StubNormalizer(tsunami), new EventVersionCache(),
             new PageComposer(), new PriorityCoordinator(clock, settings), settings);
+        pipeline.SetResumeDisplayCutoff(clock.UtcNow.AddMinutes(-1));
         var raw = new RawProviderMessage(tsunami.Provider, "test", mode, clock.UtcNow) { IsStateSnapshot = stateSnapshot };
 
         EventIngestionResult result = pipeline.Process(raw);
@@ -41,6 +42,107 @@ public sealed class EventIngestionPipelineTests
         Assert.AreEqual(expiry, Assert.IsInstanceOfType<TsunamiEvent>(result.Event).ExpireAt);
         Assert.AreEqual(displays, result.Program is { Pages.Count: > 0 });
         Assert.AreEqual(displays, result.Snapshot?.CurrentProgram?.Kind == EventKind.Tsunami);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ResumeConfirmationReconcilesActiveAndReleasedTsunamiState(bool active)
+    {
+        var clock = new FakeClock();
+        var settings = DisplayEventFactory.Settings;
+        var coordinator = new PriorityCoordinator(clock, settings);
+        DateTimeOffset issuedAt = clock.UtcNow;
+        TsunamiEvent previous = CreateTsunamiReport(issuedAt, TsunamiGrade.Warning, SourceMode.Production);
+        TsunamiEvent backlog = CreateTsunamiReport(issuedAt.AddMinutes(5), TsunamiGrade.MajorWarning, SourceMode.Production);
+        var pipeline = new EventIngestionPipeline(new QueueNormalizer(previous, backlog), new EventVersionCache(),
+            new PageComposer(), coordinator, settings);
+        Assert.IsNotNull(pipeline.Process(CreateRaw(clock, "initial")).Program);
+
+        clock.Advance(TimeSpan.FromMinutes(105));
+        DateTimeOffset cutoff = clock.UtcNow.AddMinutes(-1);
+        pipeline.SetResumeDisplayCutoff(cutoff);
+        Assert.IsNull(pipeline.Process(CreateRaw(clock, "old update")).Program);
+        Assert.AreEqual(OverlayPriority.TsunamiWarning, coordinator.Evaluate().PersistentTsunami?.Priority);
+
+        TsunamiEvent confirmed = new(backlog.Id, "jma-current-json", backlog.IssuedAt, clock.UtcNow,
+            backlog.Signature, SourceMode.Production, backlog.Issue, active ? backlog.Areas : [], !active, null);
+        EventIngestionResult? result = pipeline.ApplyConfirmedTsunamiAfterResume(confirmed, cutoff);
+
+        Assert.IsNotNull(result);
+        Assert.IsTrue(result.IsResumeCatchUp);
+        Assert.AreEqual(active, result.IsTsunamiStateRefresh);
+        Assert.AreEqual(!active, result.ClearTsunamiDisplay);
+        Assert.AreEqual(active ? OverlayPriority.TsunamiWarning : (OverlayPriority?)null,
+            coordinator.Evaluate().PersistentTsunami?.Priority);
+        if (active) Assert.Contains("大津波警報", GetCaptions(result));
+    }
+
+    [TestMethod]
+    [DataRow(true, "dmdata.jp", true)]
+    [DataRow(false, "dmdata.jp", false)]
+    [DataRow(false, "p2pquake", true)]
+    public void ResumeBacklogClearsOnlyTheMatchingTsunamiOnRelease(bool sameEvent, string provider, bool clears)
+    {
+        var clock = new FakeClock();
+        var settings = DisplayEventFactory.Settings;
+        var coordinator = new PriorityCoordinator(clock, settings);
+        TsunamiEvent active = CreateTsunamiReport(clock.UtcNow, TsunamiGrade.Warning, SourceMode.Production, provider: provider);
+        TsunamiEvent release = CreateTsunamiReport(clock.UtcNow.AddMinutes(5), TsunamiGrade.Unknown,
+            SourceMode.Production, cancelled: true, id: sameEvent ? active.Id : EventId.Create("other-tsunami"), provider: provider);
+        var pipeline = new EventIngestionPipeline(new QueueNormalizer(active, release), new EventVersionCache(),
+            new PageComposer(), coordinator, settings);
+        Assert.IsNotNull(pipeline.Process(CreateRaw(clock, "warning")).Program);
+        clock.Advance(TimeSpan.FromMinutes(105));
+        pipeline.SetResumeDisplayCutoff(clock.UtcNow.AddMinutes(-1));
+
+        EventIngestionResult result = pipeline.Process(CreateRaw(clock, "old release"));
+
+        Assert.IsNull(result.Program);
+        Assert.AreEqual(clears, result.ClearTsunamiDisplay);
+        Assert.AreEqual(!clears, coordinator.Evaluate().PersistentTsunami is not null);
+    }
+
+    [TestMethod]
+    public void ReleasedCurrentTsunamiSnapshotIsAppliedSilentlyAfterResume()
+    {
+        var clock = new FakeClock();
+        var settings = DisplayEventFactory.Settings;
+        var coordinator = new PriorityCoordinator(clock, settings);
+        TsunamiEvent active = CreateTsunamiReport(clock.UtcNow, TsunamiGrade.Warning, SourceMode.Production);
+        TsunamiEvent release = CreateTsunamiReport(clock.UtcNow.AddMinutes(5), TsunamiGrade.Unknown,
+            SourceMode.Production, cancelled: true) with { Areas = [], SnapshotObservations = [] };
+        var pipeline = new EventIngestionPipeline(new QueueNormalizer(active, release), new EventVersionCache(),
+            new PageComposer(), coordinator, settings);
+        Assert.IsNotNull(pipeline.Process(CreateRaw(clock, "warning")).Program);
+        clock.Advance(TimeSpan.FromMinutes(105));
+        pipeline.SetResumeDisplayCutoff(clock.UtcNow.AddMinutes(-1));
+
+        EventIngestionResult result = pipeline.Process(CreateRaw(clock, "current state"));
+
+        Assert.IsTrue(result.ClearTsunamiDisplay);
+        Assert.IsTrue(result.IsResumeCatchUp);
+        Assert.IsNull(result.Program);
+        Assert.IsNull(coordinator.Evaluate().PersistentTsunami);
+    }
+
+    [TestMethod]
+    public void ResumeConfirmationDoesNotReplaceAWarningReceivedAfterResume()
+    {
+        var clock = new FakeClock();
+        var settings = DisplayEventFactory.Settings;
+        var coordinator = new PriorityCoordinator(clock, settings);
+        TsunamiEvent fresh = CreateTsunamiReport(clock.UtcNow, TsunamiGrade.Warning, SourceMode.Production);
+        var pipeline = new EventIngestionPipeline(new StubNormalizer(fresh), new EventVersionCache(),
+            new PageComposer(), coordinator, settings);
+        DateTimeOffset cutoff = clock.UtcNow.AddMinutes(-1);
+        pipeline.SetResumeDisplayCutoff(cutoff);
+        Assert.IsNotNull(pipeline.Process(CreateRaw(clock, "fresh warning")).Program);
+        TsunamiEvent staleClear = CreateTsunamiReport(fresh.IssuedAt.AddMinutes(-30), TsunamiGrade.Unknown,
+            SourceMode.Production, cancelled: true);
+
+        Assert.IsNull(pipeline.ApplyConfirmedTsunamiAfterResume(staleClear, cutoff));
+        Assert.AreEqual(fresh.Id, coordinator.Evaluate().PersistentTsunami?.EventId);
     }
 
     [TestMethod]
@@ -194,8 +296,8 @@ public sealed class EventIngestionPipelineTests
     }
 
     private static TsunamiEvent CreateTsunamiReport(DateTimeOffset time, TsunamiGrade grade, SourceMode mode,
-        string rawType = "VTSE41", bool cancelled = false, DateTimeOffset? expireAt = null) =>
-        new(EventId.Create("tsunami-report"), "dmdata.jp", time, time, $"{rawType}:{time:O}", mode,
+        string rawType = "VTSE41", bool cancelled = false, DateTimeOffset? expireAt = null, EventId? id = null, string provider = "dmdata.jp") =>
+        new(id ?? EventId.Create("tsunami-report"), provider, time, time, $"{rawType}:{time:O}", mode,
             new IssueInfo("気象庁", time, rawType, CorrectionType.None),
             [DisplayEventFactory.TsunamiArea(1, grade)], cancelled, expireAt)
         {

@@ -88,6 +88,24 @@ public sealed class TsunamiEventStateAccumulator
         }
     }
 
+    internal TsunamiEvent? LatestWarning(SourceMode sourceMode)
+    {
+        lock (_gate) return _latestWarningReports.GetValueOrDefault(sourceMode);
+    }
+
+    internal void EndWarning(TsunamiEvent report)
+    {
+        lock (_gate)
+        {
+            if (report.IsCancelled && report.Provider == "p2pquake" &&
+                _latestWarningReports.TryGetValue(report.SourceMode, out TsunamiEvent? previous) &&
+                previous.Provider == report.Provider)
+                Remove(BuildKey(previous));
+            _latestWarningReports[report.SourceMode] = report;
+            Remove(BuildKey(report));
+        }
+    }
+
     public static bool HasActiveWarning(TsunamiEvent warning, DateTimeOffset referenceTime) =>
         !warning.IsCancelled && !warning.IsExpired &&
         (warning.ExpireAt is null || warning.ExpireAt > referenceTime) && warning.Areas.Any(static area =>

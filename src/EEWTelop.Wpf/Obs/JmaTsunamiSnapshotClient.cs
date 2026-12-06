@@ -6,7 +6,7 @@ using EEWTelop.Domain.Events;
 
 namespace EEWTelop.Wpf.Obs;
 
-/// <summary>One current JMA snapshot, never passed through the subtitle/audio ingestion pipeline.</summary>
+/// <summary>Fetches the current JMA forecast for state synchronization without notification audio.</summary>
 public static class JmaTsunamiSnapshotClient
 {
     public const string Endpoint = "https://www.data.jma.go.jp/multi/data/VTSE41/jp.json";

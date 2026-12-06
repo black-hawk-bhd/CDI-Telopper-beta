@@ -165,6 +165,44 @@ public sealed class EewOrderingTests
         Assert.IsTrue(coordinator.Evaluate().CurrentProgram!.Pages[0].AccessibleText.Contains("取消", StringComparison.Ordinal));
     }
 
+    [TestMethod]
+    public void ResumeCutoffSuppressesOldEewAndAllowsRecentAndNewReports()
+    {
+        var clock = new FakeClock(Start.AddMinutes(2));
+        EewEvent old = Item("1", 0, id: "old-warning");
+        EewEvent recent = Item("1", 75, id: "recent-warning");
+        EewEvent first = Item("1", 121);
+        EewEvent followUp = Item("2", 122);
+        EewEvent cancel = Item("3", 123, cancelled: true);
+        var normalizer = new QueueNormalizer(old, recent, first, followUp, cancel, followUp);
+        var settings = AppSettings.CreateDefault().Display;
+        var coordinator = new PriorityCoordinator(clock, settings);
+        var pipeline = new EventIngestionPipeline(normalizer, new EventVersionCache(), new PageComposer(), coordinator, settings);
+        pipeline.SetResumeDisplayCutoff(clock.UtcNow.AddMinutes(-1));
+
+        EventIngestionResult Process() => pipeline.Process(new RawProviderMessage("dmdata.jp", "{}", SourceMode.Production, clock.UtcNow));
+
+        EventIngestionResult oldResult = Process();
+        Assert.IsTrue(oldResult.IsResumeCatchUp);
+        Assert.IsNull(oldResult.Program);
+        Assert.IsNull(coordinator.Evaluate().CurrentProgram);
+
+        foreach (EewEvent expected in new[] { recent, first, followUp, cancel })
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            EventIngestionResult result = Process();
+            Assert.AreEqual(EventIngestionStatus.Accepted, result.Status);
+            Assert.IsFalse(result.IsResumeCatchUp);
+            Assert.AreSame(expected, result.Event);
+            Assert.IsNotNull(result.Program);
+            Assert.IsTrue(result.Program.Pages.Count > 0);
+        }
+
+        EventIngestionResult late = Process();
+        Assert.AreEqual(EventIngestionStatus.Duplicate, late.Status);
+        Assert.IsNull(late.Program);
+    }
+
     private static EewEvent Item(string serial, int seconds, bool cancelled = false, string provider = "dmdata.jp",
         bool knownTime = true, SourceMode mode = SourceMode.Production, bool test = false, string id = "eew-serial-regression")
     {

@@ -46,7 +46,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
 
     private static readonly TimeSpan RuntimeGapNoticeThreshold = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RuntimeRecoveryThreshold = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan WeatherResumeLookback = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan ResumeAnnouncementLookback = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan AxisTokenRefreshCheckInterval = TimeSpan.FromDays(1);
     private readonly string _obsBrowserSourceDescription =
         "地震字幕・緊急地震速報・津波字幕・気象情報の4ソースを登録します。各ソースの音声をOBSの音声ミキサーに追加し、該当種別の音声を再生します。OBS側でWebSocketサーバーを有効にしてください。";
@@ -56,8 +56,10 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
     private PriorityCoordinator _previewCoordinator;
     private readonly ObsSnapshotStore _obsSnapshotStore;
     private readonly IObsLocalViewServer? _obsServer;
+    private readonly Func<CancellationToken, Task<TsunamiEvent>>? _resumeTsunamiFetcher;
     private readonly IObsBrowserSourceSynchronizer? _obsBrowserSourceSynchronizer;
     private readonly CancellationTokenSource _renderLoopStop = new();
+    private Task _resumeTsunamiTask = Task.CompletedTask;
     private readonly CancellationTokenSource _axisTokenRefreshStop = new();
     private readonly SemaphoreSlim _axisTokenRefreshGate = new(1, 1);
     private readonly SemaphoreSlim _obsLifecycle = new(1, 1);
@@ -129,7 +131,8 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
         IUiDispatcher dispatcher,
         ObsSnapshotStore? obsSnapshotStore = null,
         IObsLocalViewServer? obsServer = null,
-        IObsBrowserSourceSynchronizer? obsBrowserSourceSynchronizer = null)
+        IObsBrowserSourceSynchronizer? obsBrowserSourceSynchronizer = null,
+        Func<CancellationToken, Task<TsunamiEvent>>? resumeTsunamiFetcher = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(settings);
@@ -164,6 +167,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
         _activeCoordinator = services.DisplayCoordinator;
         _obsSnapshotStore = obsSnapshotStore ?? new ObsSnapshotStore(settings.Display, services.Clock.UtcNow);
         _obsServer = obsServer;
+        _resumeTsunamiFetcher = resumeTsunamiFetcher;
         _obsBrowserSourceSynchronizer = obsBrowserSourceSynchronizer;
         _obsBrowserSyncStatusText = obsBrowserSourceSynchronizer?.Status ?? "利用不可";
         _lastRuntimeTimestamp = services.Clock.GetTimestamp();
@@ -1037,6 +1041,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
         try
         {
             await _renderLoopTask.ConfigureAwait(false);
+            await _resumeTsunamiTask.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -2483,16 +2488,22 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
                     if (result.Event is TsunamiEvent { IsCancelled: true } cancelled)
                         _services.AudioPolicy?.Observe(cancelled);
                     _productionReplayCatalog.RemoveKind(EventKind.Tsunami);
-                    _obsSnapshotStore.ClearProgram(EventKind.Tsunami, now);
+                    _obsSnapshotStore.ClearProgram(EventKind.Tsunami, now,
+                        result.IsResumeCatchUp ? result.Snapshot?.Decision.RelatedProgramId : null);
                     _productionReplayCoordinator?.Clear(EventKind.Tsunami);
                 }
                 else if (result.Event is { } tsunami && result.Program is { } updated && IsEnabled(tsunami))
                 {
-                    _productionReplayCatalog.Update(tsunami, updated, _settings.Display.ProductionReplay, now);
+                    if (result.IsResumeCatchUp)
+                    {
+                        _productionReplayCatalog.RemoveKind(EventKind.Tsunami);
+                        _productionReplayCoordinator?.Clear(EventKind.Tsunami);
+                    }
+                    else _productionReplayCatalog.Update(tsunami, updated, _settings.Display.ProductionReplay, now);
                     _obsSnapshotStore.PublishProgram(tsunami, updated, _settings.Display, now);
                 }
                 if (result.Snapshot is { } snapshot && !IsTemporaryCoordinator(Volatile.Read(ref _activeCoordinator)))
-                    ApplyDisplaySnapshot(snapshot);
+                    ApplyDisplaySnapshot(result.IsResumeCatchUp ? _services.DisplayCoordinator.Evaluate() : snapshot);
                 return;
             }
 
@@ -3141,7 +3152,10 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
             if (recoverAfterGap)
             {
                 // Preserve recent warnings that can still be in the next minute-feed poll.
-                _services.IngestionPipeline.SetWeatherDisplayCutoff(_services.Clock.UtcNow - WeatherResumeLookback);
+                DateTimeOffset cutoff = _services.Clock.UtcNow - ResumeAnnouncementLookback;
+                _services.IngestionPipeline.SetResumeDisplayCutoff(cutoff);
+                if (runtimeGap >= ResumeAnnouncementLookback && CanConfirmTsunamiAfterResume())
+                    _resumeTsunamiTask = ConfirmTsunamiAfterResumeAsync(_resumeTsunamiTask, _receptionTask, cutoff, cancellationToken);
             }
             if (resynchronizeFromUtc)
             {
@@ -3180,6 +3194,34 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
                     }
                 }
             }, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private bool CanConfirmTsunamiAfterResume() =>
+        _resumeTsunamiFetcher is not null && !_disposed && IsConnectedOrConnecting && _settings.Filter.Tsunami &&
+        _settings.Provider.Mode == ProviderMode.Production && _settings.Provider.Routing.Tsunami != ReceptionProvider.Disabled;
+
+    private async Task ConfirmTsunamiAfterResumeAsync(Task previous, Task? reception, DateTimeOffset cutoff, CancellationToken token)
+    {
+        try
+        {
+            await previous.ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            if (!CanConfirmTsunamiAfterResume() || !ReferenceEquals(reception, _receptionTask)) return;
+
+            TsunamiEvent forecast = await _resumeTsunamiFetcher!(token).ConfigureAwait(false);
+            await _dispatcher.InvokeAsync(() =>
+            {
+                if (CanConfirmTsunamiAfterResume() && ReferenceEquals(reception, _receptionTask) &&
+                    _services.IngestionPipeline.ApplyConfirmedTsunamiAfterResume(forecast, cutoff) is { } result)
+                    OnEventProcessed(this, result);
+            }, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or JsonException or OperationCanceledException)
+        {
+            FireAndForgetLog(AppLogLevel.Warning, "ResumeTsunamiConfirmationFailed",
+                "復帰後の津波情報の現況を取得できませんでした。受信電文による更新を継続します。", ex);
         }
     }
 

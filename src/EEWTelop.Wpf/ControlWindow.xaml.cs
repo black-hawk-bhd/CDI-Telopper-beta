@@ -111,7 +111,8 @@ public partial class ControlWindow : Window, IAsyncDisposable
             new WpfUiDispatcher(Dispatcher),
             obsSnapshots,
             obsServer,
-            obsBrowserSourceSynchronizer);
+            obsBrowserSourceSynchronizer,
+            JmaTsunamiSnapshotClient.FetchAsync);
         DataContext = _viewModel;
         ObsWebSocketPasswordBox.Password = _viewModel.Settings.ObsWebSocketPassword;
         DmdataCredentialBox.Password = _viewModel.Settings.DmdataCredential;

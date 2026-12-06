@@ -16,11 +16,13 @@ public sealed class EventIngestionPipeline
     private readonly IDisplayCoordinator _displayCoordinator;
     private readonly ConcurrentEewProgramComposer _concurrentEewComposer = new();
     private readonly TsunamiEventStateAccumulator _tsunamiStateAccumulator = new();
+    private readonly object _tsunamiProcessingGate = new();
     private readonly object _weatherDisplayStateGate = new();
     private readonly Dictionary<string, string> _weatherDisplayStates = new(StringComparer.Ordinal);
     private DisplaySettings _settings;
     private FilterSettings _filter;
-    private long _weatherDisplayCutoffUtcTicks;
+    private long _resumeDisplayCutoffUtcTicks;
+    private DateTimeOffset? _latestProductionTsunamiForecastAt;
     private int _holdBeforeDisplay;
     private int _blockTestMessages;
 
@@ -59,8 +61,39 @@ public sealed class EventIngestionPipeline
             coordinator.SetSpecialQuakeFilters(_filter);
     }
 
-    public void SetWeatherDisplayCutoff(DateTimeOffset earliestIssueTime) =>
-        Volatile.Write(ref _weatherDisplayCutoffUtcTicks, earliestIssueTime.UtcTicks);
+    public void SetResumeDisplayCutoff(DateTimeOffset earliestIssueTime) =>
+        Volatile.Write(ref _resumeDisplayCutoffUtcTicks, earliestIssueTime.UtcTicks);
+
+    public EventIngestionResult? ApplyConfirmedTsunamiAfterResume(TsunamiEvent forecast, DateTimeOffset cutoff)
+    {
+        lock (_tsunamiProcessingGate)
+        {
+            if (!_filter.Tsunami || forecast.SourceMode != SourceMode.Production ||
+                cutoff.UtcTicks != Volatile.Read(ref _resumeDisplayCutoffUtcTicks))
+                return null;
+
+            if (_latestProductionTsunamiForecastAt is { } latest)
+            {
+                // The current JMA report time only has minute precision. A live report
+                // from after the cutoff takes precedence at the same reported minute.
+                long latestMinute = latest.UtcTicks - latest.UtcTicks % TimeSpan.TicksPerMinute;
+                if (forecast.IssuedAt.UtcTicks < latestMinute ||
+                    (latest >= cutoff && forecast.IssuedAt <= latest))
+                    return null;
+            }
+
+            var raw = new RawProviderMessage(forecast.Provider, string.Empty, SourceMode.Production, forecast.ReceivedAt)
+            { IsStateSnapshot = true };
+            if (!TsunamiEventStateAccumulator.HasActiveWarning(forecast, forecast.ReceivedAt))
+                return ClearTsunamiSnapshot(raw, forecast, []) with { IsResumeCatchUp = true };
+
+            if (HoldBeforeDisplay) return null;
+            DisplayProgram program = _pageComposer.Compose(forecast, _settings);
+            return CreateResult(raw, EventIngestionStatus.Accepted, forecast, program,
+                _displayCoordinator.Apply(program), [], "復帰時に発表中の津波警報・注意報を確認しました") with
+            { IsTsunamiStateRefresh = true, IsResumeCatchUp = true };
+        }
+    }
 
     public EventIngestionResult Process(RawProviderMessage raw)
     {
@@ -88,6 +121,16 @@ public sealed class EventIngestionPipeline
         NormalizeResult normalized = _normalizer.Normalize(raw);
         normalizationStopwatch.Stop();
         normalizationElapsed = normalizationStopwatch.Elapsed;
+        if (normalized.Event is TsunamiEvent)
+        {
+            lock (_tsunamiProcessingGate)
+                return ProcessNormalized(raw, normalized);
+        }
+        return ProcessNormalized(raw, normalized);
+    }
+
+    private EventIngestionResult ProcessNormalized(RawProviderMessage raw, NormalizeResult normalized)
+    {
         if (!normalized.IsSuccess || normalized.Event is null)
         {
             EventIngestionStatus status = normalized.Status == NormalizeStatus.Invalid
@@ -103,6 +146,10 @@ public sealed class EventIngestionPipeline
         }
 
         DisasterEvent receivedEvent = normalized.Event;
+        bool beforeResume = raw.SourceMode == SourceMode.Production &&
+            receivedEvent.SourceMode == SourceMode.Production &&
+            (receivedEvent is EewEvent eewReport ? eewReport.SourceMessageTime ?? eewReport.IssuedAt : receivedEvent.IssuedAt)
+                .UtcTicks < Volatile.Read(ref _resumeDisplayCutoffUtcTicks);
         if (BlockTestMessages &&
             (receivedEvent.SourceMode != SourceMode.Production || receivedEvent is EewEvent { IsTest: true }))
         {
@@ -156,6 +203,35 @@ public sealed class EventIngestionPipeline
             };
         }
 
+        bool resumeTsunamiState = beforeResume && completeTsunami && !raw.IsStateSnapshot;
+        if (beforeResume && completeTsunami && _latestProductionTsunamiForecastAt is { } newest &&
+            newest.UtcTicks >= Volatile.Read(ref _resumeDisplayCutoffUtcTicks) && receivedEvent.IssuedAt < newest)
+        {
+            return CreateResult(raw, EventIngestionStatus.Ignored, receivedEvent, null, null, normalized.Issues,
+                "復帰後の新しい津波電文を採用済み") with { IsResumeCatchUp = true };
+        }
+        if (receivedEvent is TsunamiEvent { SourceMode: SourceMode.Production } forecast &&
+            forecast.Issue.RawType is not ("VTSE51" or "VTSE52") &&
+            (_latestProductionTsunamiForecastAt is null || forecast.IssuedAt > _latestProductionTsunamiForecastAt))
+        {
+            _latestProductionTsunamiForecastAt = forecast.IssuedAt;
+        }
+        if (beforeResume && !completeTsunami)
+        {
+            if (receivedEvent is TsunamiEvent delayed && ClearEndedTsunamiAfterResume(delayed, raw.ReceivedAt) is { } cleared)
+            {
+                _tsunamiStateAccumulator.EndWarning(delayed);
+                return CreateResult(raw, EventIngestionStatus.Accepted, delayed, null, cleared,
+                    normalized.Issues, "復帰時に津波警報・注意報の終了を反映しました") with
+                { ClearTsunamiDisplay = true, IsResumeCatchUp = true };
+            }
+
+            return CreateResult(raw, EventIngestionStatus.Accepted, receivedEvent, null, null, normalized.Issues,
+                receivedEvent is WeatherWarningEvent
+                    ? "復帰前の古い気象電文（字幕・音声なし）"
+                    : "復帰前の古い電文（字幕・音声なし）") with { IsResumeCatchUp = true };
+        }
+
         DisasterEvent disasterEvent = receivedEvent;
         if (receivedEvent is TsunamiEvent tsunami)
         {
@@ -171,13 +247,10 @@ public sealed class EventIngestionPipeline
         if (disasterEvent is TsunamiEvent { SnapshotObservations: not null } snapshotTsunami &&
             (snapshotTsunami.IsExpired || snapshotTsunami.ExpireAt <= raw.ReceivedAt ||
              snapshotTsunami.Areas.Count == 0 && !snapshotTsunami.IsCancelled ||
-             raw.IsStateSnapshot && snapshotTsunami.IsCancelled))
-            return ClearTsunamiSnapshot(raw, snapshotTsunami, normalized.Issues);
+             (raw.IsStateSnapshot || resumeTsunamiState) && snapshotTsunami.IsCancelled))
+            return ClearTsunamiSnapshot(raw, snapshotTsunami, normalized.Issues) with { IsResumeCatchUp = beforeResume };
 
-        bool weatherFromBeforeResume = raw.SourceMode == SourceMode.Production &&
-            disasterEvent is WeatherWarningEvent { SourceMode: SourceMode.Production } weatherReport &&
-            weatherReport.IssuedAt.UtcTicks < Volatile.Read(ref _weatherDisplayCutoffUtcTicks);
-        bool stateOnly = raw.IsStateSnapshot || weatherFromBeforeResume;
+        bool stateOnly = raw.IsStateSnapshot;
         // A stored telegram is rehearsed as it was issued. Its original validity window has not changed.
         DateTimeOffset expiryReferenceTime = raw.SourceMode == SourceMode.HistoryRehearsal &&
             disasterEvent.SourceMode == SourceMode.HistoryRehearsal ? disasterEvent.IssuedAt : raw.ReceivedAt;
@@ -185,8 +258,7 @@ public sealed class EventIngestionPipeline
             disasterEvent is TsunamiEvent { ExpireAt: { } expiry } && expiry <= expiryReferenceTime)
         {
             return CreateResult(raw, EventIngestionStatus.Accepted, disasterEvent,
-                null, null, normalized.Issues, weatherFromBeforeResume
-                    ? "復帰前の古い気象電文（字幕・音声なし）" : stateOnly
+                null, null, normalized.Issues, stateOnly
                     ? "外部連携：初期状態同期（字幕・音声なし）" : "情報の有効期限切れ（字幕・音声なし）") with
             {
                 ReviewProgram = raw.IsStateSnapshot && displayEvent is QuakeEvent
@@ -225,16 +297,25 @@ public sealed class EventIngestionPipeline
             };
         }
 
+        if (resumeTsunamiState && displayEvent is TsunamiEvent current)
+        {
+            displayEvent = current with
+            {
+                Areas = current.Areas.Where(static area => area.Role == TsunamiInformationRole.ForecastArea).ToArray(),
+                WarningStateChanged = false,
+            };
+        }
         DisplayProgram program = _pageComposer.Compose(displayEvent, settings,
             linkedTsunamiWarningActive && settings.OmitScalePromptCautionWhenTsunamiWarningActive);
         if (completeTsunami && program.Pages.Count == 0)
             return ClearTsunamiSnapshot(raw, (TsunamiEvent)disasterEvent, normalized.Issues);
-        if (revalidatedTsunami)
+        if (revalidatedTsunami || resumeTsunamiState)
         {
             bool refreshDisplay = !HoldBeforeDisplay && !disasterEvent.IsCancelled;
             return CreateResult(raw, EventIngestionStatus.Accepted, disasterEvent,
                 refreshDisplay ? program : null, refreshDisplay ? _displayCoordinator.Apply(program) : null,
-                normalized.Issues, "津波情報の状態を確認しました") with { IsTsunamiStateRefresh = true };
+                normalized.Issues, "津波情報の状態を確認しました") with
+            { IsTsunamiStateRefresh = true, IsResumeCatchUp = resumeTsunamiState };
         }
         if (displayEvent is EewEvent eew)
         {
@@ -303,6 +384,23 @@ public sealed class EventIngestionPipeline
     public bool IsScalePromptSuppressed(DisplayProgram program, DateTimeOffset now) =>
         _settings.SuppressScalePromptWhenTsunamiWarningActive && _filter.Tsunami &&
         _tsunamiStateAccumulator.HasActiveWarningFor(program.SourceMode, program.ScalePromptEarthquakeId, now);
+
+    private CoordinatorSnapshot? ClearEndedTsunamiAfterResume(TsunamiEvent report, DateTimeOffset receivedAt)
+    {
+        if (report.Issue.RawType is "VTSE51" or "VTSE52" ||
+            (!report.IsCancelled && !report.IsExpired && !(report.ExpireAt <= receivedAt)) ||
+            report.IssuedAt < _latestProductionTsunamiForecastAt ||
+            _displayCoordinator is not PriorityCoordinator coordinator)
+            return null;
+
+        TsunamiEvent? prior = _tsunamiStateAccumulator.LatestWarning(SourceMode.Production);
+        // P2P supplies a distinct telegram ID for an all-clear. Match its latest
+        // known warning from the same source and still enforce the issue time.
+        bool p2pAllClear = report.IsCancelled && report.Provider == "p2pquake" && prior?.Provider == report.Provider;
+        return coordinator.ClearMatchingTsunami(program =>
+            program.SourceMode == SourceMode.Production && program.IssuedAt <= report.IssuedAt &&
+            (program.EventId == report.Id || p2pAllClear && program.EventId == prior?.Id));
+    }
 
     private EventIngestionResult ClearTsunamiSnapshot(RawProviderMessage raw, TsunamiEvent tsunami,
         IReadOnlyList<ValidationIssue> issues)
@@ -494,6 +592,7 @@ public sealed record EventIngestionResult(
     public bool AwaitingPreDisplayEdit { get; init; }
     public bool IsTsunamiStateRefresh { get; init; }
     public bool ClearTsunamiDisplay { get; init; }
+    public bool IsResumeCatchUp { get; init; }
 
     public bool RequiresReview { get; init; }
 
