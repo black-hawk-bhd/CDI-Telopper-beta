@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace EEWTelop.Domain.Events;
 
 public sealed record IssueInfo(
@@ -66,7 +68,11 @@ public sealed record EewArea(
     JmaScale ScaleFrom,
     int ScaleTo,
     EewWarningKind WarningKind,
-    DateTimeOffset? ArrivalTime);
+    DateTimeOffset? ArrivalTime)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsForecastOnly { get; init; }
+}
 
 public sealed record EewIntensityRange(JmaScale From, JmaScale To, bool IsOpenEnded)
 {

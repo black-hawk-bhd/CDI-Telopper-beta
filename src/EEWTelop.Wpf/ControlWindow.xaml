@@ -1298,7 +1298,7 @@
                                            Text="緊急地震速報（警報／取消）／震度速報（ScalePrompt）／震源・震度情報（DetailScale）／遠地地震／沖合の津波観測に関する情報（VTSE52）／津波13地域／津波解除／大量地点。すべて個別に選択でき、ManualTestとして黄色の訓練バナーを常時表示します。" />
                                 <Separator Margin="0,16" />
                                 <TextBlock Text="生データ・テストライブラリー" FontWeight="Bold" FontSize="18" />
-                                <TextBlock Text="XMLとJSONを登録できます。選択実行すると、合否判定とプレビュー・OBSへの訓練表示を行います。"
+                                <TextBlock Text="XMLとJSONを登録できます。選択実行すると、合否判定とプレビュー・OBSへの訓練表示を行います。XMLの訓練音声は音声設定に従います。津波解除と音源未設定の場合は無音です。"
                                            Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,8" />
                                 <WrapPanel IsEnabled="{Binding CanEditTestLibrary}">
                                     <Button Content="ファイルを登録" Command="{Binding ImportTestFilesCommand}" />

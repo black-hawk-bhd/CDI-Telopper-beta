@@ -1,5 +1,6 @@
 using System;
 using EEWTelop.Application.Configuration;
+using EEWTelop.Application.Display;
 using EEWTelop.Application.Events;
 using EEWTelop.Domain.Events;
 using EEWTelop.Infrastructure.Wolfx.Configuration;
@@ -57,18 +58,55 @@ public sealed class WolfxEventNormalizerTests
     }
 
     [TestMethod]
-    [DataRow("true", null)]
-    [DataRow("false", 1.0)]
-    public void IsAssumptionMakesTheMagnitudeUnavailable(string isAssumption, double? expected)
+    [DataRow("false")]
+    [DataRow("true")]
+    public void WarningCaptionOmitsForecastOnlyAreas(string isFinal)
+    {
+        string json = $$"""
+            {
+              "type":"jma_eew","EventID":"warning-regions","isWarn":true,"isFinal":{{isFinal}},
+              "WarnArea":[
+                {"Chiiki":"石川県能登","Shindo1":"6弱","Type":"警報"},
+                {"Chiiki":"大阪府南部","Shindo1":"4","Type":"予報"},
+                {"Chiiki":"福井県嶺北","Shindo1":"4"}
+              ]
+            }
+            """;
+        var normalizer = new WolfxEventNormalizer(new EventSignatureBuilder());
+        var eew = Assert.IsInstanceOfType<EewEvent>(normalizer.Normalize(Raw(json)).Event);
+        Assert.HasCount(3, eew.Areas);
+
+        var composer = new PageComposer();
+        DisplaySettings display = AppSettings.CreateDefault().Display;
+        DisplayProgram program = composer.Compose(eew, display);
+        Assert.AreEqual("石川 福井", string.Join(' ', program.Pages[0].Blocks[0].EewCard!.Areas));
+
+        string updatedJson = json.Replace("\"Type\":\"予報\"", "\"Type\":\"警報\"", StringComparison.Ordinal);
+        var updated = Assert.IsInstanceOfType<EewEvent>(normalizer.Normalize(Raw(updatedJson)).Event);
+        Assert.AreNotEqual(eew.Signature, updated.Signature);
+        DisplayProgram updatedProgram = composer.Compose(updated, display);
+        Assert.AreEqual("石川 大阪 福井", string.Join(' ', updatedProgram.Pages[0].Blocks[0].EewCard!.Areas));
+    }
+
+    [TestMethod]
+    [DataRow("true", "false", SourceMode.Production, null, false)]
+    [DataRow("true", "true", SourceMode.Production, null, true)]
+    [DataRow("true", "false", SourceMode.Sandbox, null, true)]
+    [DataRow("false", "false", SourceMode.Production, 1.0, false)]
+    public void AssumedHypocenterAndTrainingAreEvaluatedIndependently(
+        string isAssumption, string isTraining, SourceMode mode, double? expectedMagnitude, bool expectedIsTest)
     {
         string json = $$"""
             {
               "type":"jma_eew","EventID":"plum-test","isWarn":true,"WarnArea":[],
-              "Hypocenter":"能登半島沖","Magunitude":1.0,"MaxIntensity":"5+","isAssumption":{{isAssumption}}
+              "Hypocenter":"能登半島沖","Magnitude":1.0,"MaxIntensity":"5+",
+              "isAssumption":{{isAssumption}},"isTraining":{{isTraining}}
             }
             """;
-        var eew = Assert.IsInstanceOfType<EewEvent>(_normalizer.Normalize(Raw(json)).Event);
-        Assert.AreEqual(expected, eew.Earthquake?.Hypocenter?.Magnitude);
+        var eew = Assert.IsInstanceOfType<EewEvent>(_normalizer.Normalize(Raw(json) with { SourceMode = mode }).Event);
+        Assert.AreEqual(mode, eew.SourceMode);
+        Assert.AreEqual(expectedIsTest, eew.IsTest);
+        Assert.AreEqual(expectedMagnitude, eew.Earthquake?.Hypocenter?.Magnitude);
     }
 
     [TestMethod]

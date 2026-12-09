@@ -173,6 +173,8 @@ public sealed class EventSignatureBuilder : IEventSignatureBuilder
             writer.WriteNumber("scaleTo", area.ScaleTo);
             writer.WriteNumber("kindCode", (int)area.WarningKind);
             WriteNullableDateTime(writer, "arrivalTime", area.ArrivalTime);
+            if (area.IsForecastOnly)
+                writer.WriteBoolean("forecastOnly", true);
             writer.WriteEndObject();
         }
 

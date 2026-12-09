@@ -78,6 +78,8 @@ When a display filter hides an entire message, the list shows **フィルター�
 
 In **テスト** (Test) → **生データ・テストライブラリー** (Test library), select **XMLフォルダーを一括登録** (Import XML folder). Each XML file, including files in subfolders, is registered as a training case. The import reports the number of cases and unreadable files. Filter the list by information category or bulletin type, such as VPBS50.
 
+With training audio enabled, running a library XML case sends its configured audio to the corresponding OBS browser source. Tsunami all-clear messages, cases without a configured sound, and mute produce silence.
+
 Select the `TrainingSamples` folder in the extracted ZIP to import the 185 included JMA sample files. [Attribution and terms](../jmaxml_20261118_CDI-Telopper/README.md)
 
 Disconnect live reception before running built-in tests, history rehearsals, test-library cases, OBS audio previews or the Simulator connection. [Simulator connection in Japanese](disaster-simulator.md)

@@ -4,11 +4,11 @@ English | [日本語](README.md)
 
 **Comprehensive Disaster Information Telopper (CDI-Telopper)** is a Windows application that receives earthquake early warnings and reports on earthquakes, tsunamis, weather, and volcanic activity. It sends captions and notification sounds to OBS.
 
-The current public release is **2.0.0-beta.82** (December 7, 2026). This is a development beta. Before using it in a live broadcast, thoroughly test reception, reconnection, OBS output, audio, cancellations, and the lifting of warnings and advisories in your own environment. Do not rely on this application as your sole source for safety decisions. Always confirm critical information through official sources such as the Japan Meteorological Agency (JMA).
+The current public release is **2.0.0-beta.83** (December 9, 2026). This is a development beta. Before using it in a live broadcast, thoroughly test reception, reconnection, OBS output, audio, cancellations, and the lifting of warnings and advisories in your own environment. Do not rely on this application as your sole source for safety decisions. Always confirm critical information through official sources such as the Japan Meteorological Agency (JMA).
 
-- [Download 2.0.0-beta.82](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.82)
-- [English user guide](docs/USER_GUIDE_EN.md) / [Japanese beta.82 upgrade guide](README_CDI-Telopper_2.0.0-beta.82.txt)
-- [Release history from beta.64 to beta.82](#release-history) / [Japanese beta.82 release notes](RELEASE_NOTES_2.0.0-beta.82.md)
+- [Download 2.0.0-beta.83](https://github.com/black-hawk-bhd/CDI-Telopper-beta/releases/tag/v2.0.0-beta.83)
+- [English user guide](docs/USER_GUIDE_EN.md) / [Japanese beta.83 upgrade guide](README_CDI-Telopper_2.0.0-beta.83.txt)
+- [Release history from beta.64 to beta.83](#release-history) / [Japanese beta.83 release notes](RELEASE_NOTES_2.0.0-beta.83.md)
 - [Build from source](SOURCE_BUILD.md)
 
 ## Main features
@@ -32,7 +32,9 @@ The current public release is **2.0.0-beta.82** (December 7, 2026). This is a de
 
 ## Release history
 
-### beta.64–beta.82
+### beta.64–beta.83
+
+beta.83 fixes Wolfx warnings and cancellations that use provisional hypocenter data, and limits warning captions to warned areas. Running a library XML test can now send configured audio to OBS. [Japanese release notes](RELEASE_NOTES_2.0.0-beta.83.md)
 
 beta.82 extends standby recovery to earthquake early warnings and earthquake, volcanic, and tsunami bulletins. The app also checks and updates active tsunami warnings and advisories silently after a long interruption. [Japanese release notes](RELEASE_NOTES_2.0.0-beta.82.md)
 
@@ -274,10 +276,10 @@ The script restores dependencies, builds every project in the Release configurat
 To create distributable packages, run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.82
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version 2.0.0-beta.83
 ```
 
-Starting with beta.75, each release includes a self-contained single-EXE ZIP and a lightweight ZIP. The ZIP files, `version.json`, and `SHA256SUMS.txt` are written to `artifacts\release\2.0.0-beta.82\win-x64`. [Source build details](SOURCE_BUILD.md)
+Starting with beta.75, each release includes a self-contained single-EXE ZIP and a lightweight ZIP. The ZIP files, `version.json`, and `SHA256SUMS.txt` are written to `artifacts\release\2.0.0-beta.83\win-x64`. [Source build details](SOURCE_BUILD.md)
 
 ## External API integration: terms and disclaimer
 

@@ -138,7 +138,7 @@ public sealed partial class WolfxEventNormalizer : IEventNormalizer
             DomesticTsunami.Unknown,
             ForeignTsunami.Unknown);
         EewArea[] areas = NormalizeAreas(root);
-        bool isTraining = ReadBoolean(root, "isTraining") || isProvisional;
+        bool isTraining = ReadBoolean(root, "isTraining");
         var disasterEvent = new EewEvent(
             EventId.Create(eventId),
             raw.Provider,
@@ -250,7 +250,10 @@ public sealed partial class WolfxEventNormalizer : IEventNormalizer
                 ReadBoolean(area, "Arrive")
                     ? EewWarningKind.ForecastArrived
                     : EewWarningKind.ForecastNotArrived,
-                null));
+                null)
+            {
+                IsForecastOnly = ReadString(area, "Type").Trim() == "予報",
+            });
         }
 
         return result.ToArray();

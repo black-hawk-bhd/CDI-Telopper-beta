@@ -383,7 +383,7 @@ public sealed partial class ControlWindowViewModel
     {
         try
         {
-            IReadOnlyList<RawProviderMessage> messages = _services.TestCaseLibrary!
+            RawProviderMessage[] messages = _services.TestCaseLibrary!
                 .LoadMessages(item.Manifest.Id, SourceMode.HistoryRehearsal)
                 .Select(PrepareIsolatedTestMessage)
                 .ToArray();
@@ -394,17 +394,18 @@ public sealed partial class ControlWindowViewModel
             EventIngestionResult[] results = messages.Select(pipeline.Process).ToArray();
             TestCaseExpectation expectation = item.Manifest.Expectation;
             bool expectsNoDisplay = expectation.PageCount == 0 || !string.IsNullOrWhiteSpace(expectation.SuppressionReason);
-            EventIngestionResult? visible = results.LastOrDefault(static result =>
+            int visibleIndex = Array.FindLastIndex(results, static result =>
                 result.Status == EventIngestionStatus.Accepted &&
                 result.Event is not null &&
                 result.Program is { Pages.Count: > 0 });
             bool advisoryPreview = false;
-            if (visible is null && !expectsNoDisplay && !settings.Filter.WeatherAdvisories)
+            if (visibleIndex < 0 && !expectsNoDisplay && !settings.Filter.WeatherAdvisories)
             {
-                visible = CreateLibraryAdvisoryPreview(results, settings);
-                advisoryPreview = visible is not null;
+                visibleIndex = FindLibraryAdvisoryPreview(results, settings);
+                advisoryPreview = visibleIndex >= 0;
             }
 
+            EventIngestionResult? visible = visibleIndex >= 0 ? results[visibleIndex] : null;
             string verdict = EvaluateExpectation(expectation, results);
             if (advisoryPreview)
             {
@@ -441,6 +442,17 @@ public sealed partial class ControlWindowViewModel
                         return;
                     }
                     DisplayRehearsal(disasterEvent, program, "テストライブラリ／訓練", isReplay: false);
+                    FilterSettings displayFilter = advisoryPreview
+                        ? settings.Filter with { WeatherAdvisories = true }
+                        : settings.Filter;
+                    if (messages[visibleIndex].ContentFormat == RawProviderContentFormat.JmaXml &&
+                        disasterEvent.SourceMode == SourceMode.HistoryRehearsal &&
+                        EventDisplayFilter.Apply(displayFilter, disasterEvent) is { } audioEvent &&
+                        _services.AudioPolicy?.CreateComparisonPolicy() is { } audioPolicy)
+                    {
+                        PlayEventAudio(audioEvent, Settings.ToSettings(_settings).Audio, visible.TraceId,
+                            comparisonAudioPolicy: audioPolicy, comparisonAudioLabel: "XMLテスト");
+                    }
                     ReceptionStatusText = "テストライブラリをリハーサル出力しました";
                 }
             });
@@ -449,7 +461,7 @@ public sealed partial class ControlWindowViewModel
         { _dispatcher.Invoke(() => item.ResultText = "失敗: " + exception.Message); }
     });
 
-    private EventIngestionResult? CreateLibraryAdvisoryPreview(EventIngestionResult[] results, AppSettings settings)
+    private int FindLibraryAdvisoryPreview(EventIngestionResult[] results, AppSettings settings)
     {
         FilterSettings previewFilter = settings.Filter with { WeatherAdvisories = true };
         for (int i = results.Length - 1; i >= 0; i--)
@@ -468,10 +480,10 @@ public sealed partial class ControlWindowViewModel
             if (program.Pages.Count == 0) continue;
 
             results[i] = results[i] with { Program = program };
-            return results[i];
+            return i;
         }
 
-        return null;
+        return -1;
     }
 
     private static RawProviderMessage PrepareIsolatedTestMessage(RawProviderMessage message)

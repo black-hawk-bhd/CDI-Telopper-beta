@@ -2800,7 +2800,8 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
         AudioSettings settings,
         string traceId = "",
         bool isRepeatedDisplay = false,
-        IAudioPolicy? comparisonAudioPolicy = null)
+        IAudioPolicy? comparisonAudioPolicy = null,
+        string comparisonAudioLabel = "比較用テロップ")
     {
         IAudioPolicy? audioPolicy = comparisonAudioPolicy ?? _services.AudioPolicy;
         if (audioPolicy is null)
@@ -2836,7 +2837,7 @@ public sealed partial class ControlWindowViewModel : ObservableObject, IAsyncDis
             if (comparisonAudioPolicy is not null)
             {
                 FireAndForgetLog(AppLogLevel.Information, "ComparisonAudioSkipped",
-                    $"比較用テロップの音声を送信しませんでした（{GetEventKindText(disasterEvent.Kind)}）。{decision.Reason}");
+                    $"{comparisonAudioLabel}の音声を送信しませんでした（{GetEventKindText(disasterEvent.Kind)}）。{decision.Reason}");
             }
             return;
         }

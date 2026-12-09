@@ -71,7 +71,8 @@ public static class EewAreaLabelFormatter
     {
         ArgumentNullException.ThrowIfNull(areas);
 
-        return areas.Select(ResolveForecastDistrict)
+        return areas.Where(static area => !area.IsForecastOnly)
+            .Select(ResolveForecastDistrict)
             .OfType<ForecastDistrict>()
             .DistinctBy(static district => district.Key, StringComparer.Ordinal)
             .ToArray();
